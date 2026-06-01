@@ -8,6 +8,7 @@ use App\Models\SeatType;
 use App\Models\Theater;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class TheaterController extends Controller
 {
@@ -17,7 +18,11 @@ class TheaterController extends Controller
 
     public function theater()
     {
-        $theaters = Theater::all();
+        $query = Theater::query();
+        if (Auth::user() && Auth::user()->hasRole('staff')) {
+            $query->where('id', Auth::user()->theater_id);
+        }
+        $theaters = $query->get();
         $seatTypes = SeatType::all();
         $roomTypes = RoomType::all();
         return view('admin.theater.list', [
@@ -29,6 +34,10 @@ class TheaterController extends Controller
 
     public function postCreate(Request $request)
     {
+        if (Auth::user() && Auth::user()->hasRole('staff')) {
+            return redirect('/admin/theater')->with('warning', 'Nhan vien khong duoc tao rap moi!');
+        }
+
         $theater = new Theater([
             'name' => $request->name,
             'address' => $request->address,
@@ -45,12 +54,18 @@ class TheaterController extends Controller
     public function status(Request $request)
     {
         $theaters = Theater::find($request->theater_id);
+        if (Auth::user() && Auth::user()->hasRole('staff') && (int) Auth::user()->theater_id !== (int) $request->theater_id) {
+            return response('forbidden', 403);
+        }
         $theaters['status'] = $request->active;
         $theaters->save();
         return response('success', 200);
     }
     public function delete($id)
     {
+        if (Auth::user() && Auth::user()->hasRole('staff') && (int) Auth::user()->theater_id !== (int) $id) {
+            return response()->json(['error' => "Khong the thao tac rap khac!"], 403);
+        }
         $theaters = Theater::find($id);
         $check = count($theaters->rooms);
         if ($theaters['status'] == 0) {
@@ -67,6 +82,9 @@ class TheaterController extends Controller
 
     public function postEdit($id, Request $request)
     {
+        if (Auth::user() && Auth::user()->hasRole('staff') && (int) Auth::user()->theater_id !== (int) $id) {
+            return redirect('/admin/theater')->with('warning', 'Khong the thao tac rap khac!');
+        }
 
         $theater = Theater::find($id);
         $theater->name = $request->name;

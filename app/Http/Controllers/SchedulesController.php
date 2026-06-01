@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Audio;
 use App\Models\Movie;
+use App\Models\Room;
 use App\Models\Schedule;
 use App\Models\Subtitle;
 use App\Models\Theater;
 use App\Models\Ticket;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SchedulesController extends Controller
 {
@@ -27,15 +29,27 @@ class SchedulesController extends Controller
         //     ]);
 
         $schedules = Schedule::all();
-        $theaters = Theater::all()->where('status',1);
+        $theatersQuery = Theater::where('status', 1);
+        if (Auth::user() && Auth::user()->hasRole('staff')) {
+            $theatersQuery->where('id', Auth::user()->theater_id);
+        }
+        $theaters = $theatersQuery->get();
         $audios = Audio::all();
         $subtitles = Subtitle::all();
         if (isset($request->theater) && isset($request->date)) {
             $date_cur = $request->date;
-            $theater_cur = Theater::find($request->theater);
+            if (Auth::user() && Auth::user()->hasRole('staff')) {
+                $theater_cur = Theater::where('id', Auth::user()->theater_id)->first();
+            } else {
+                $theater_cur = Theater::find($request->theater);
+            }
         } else {
             $date_cur = Carbon::today()->format('Y-m-d');
-            $theater_cur = Theater::find(1);
+            if (Auth::user() && Auth::user()->hasRole('staff')) {
+                $theater_cur = Theater::where('id', Auth::user()->theater_id)->first();
+            } else {
+                $theater_cur = Theater::find(1);
+            }
         }
         $movies = Movie::whereDate('endDate', '>=', $date_cur)->get();
         return view('admin.schedules.list', [
@@ -52,6 +66,12 @@ class SchedulesController extends Controller
 
     public function postCreate(Request $request)
     {
+        if (Auth::user() && Auth::user()->hasRole('staff')) {
+            $room = Room::find($request->room);
+            if (!$room || (int) $room->theater_id !== (int) Auth::user()->theater_id) {
+                return redirect('admin/schedule')->with('warning', 'Khong the thao tac rap khac!');
+            }
+        }
 //        (round($n)%$x === 0) ? round($n) : round(($n+$x/2)/$x)*$x;
 //        dd($request->all());
         $movie = Movie::find($request->movie);
@@ -122,6 +142,9 @@ class SchedulesController extends Controller
     public function status(Request $request)
     {
         $schedule = Schedule::find($request->schedule_id);
+        if (Auth::user() && Auth::user()->hasRole('staff') && (!$schedule || (int) $schedule->room->theater_id !== (int) Auth::user()->theater_id)) {
+            return response('forbidden', 403);
+        }
         $schedule['status'] = $request->active;
         $schedule->save();
         return response('success',200);
@@ -130,6 +153,9 @@ class SchedulesController extends Controller
     public function early_status(Request $request)
     {
         $schedule = Schedule::find($request->early_id);
+        if (Auth::user() && Auth::user()->hasRole('staff') && (!$schedule || (int) $schedule->room->theater_id !== (int) Auth::user()->theater_id)) {
+            return response('forbidden', 403);
+        }
         $schedule['early'] = $request->active;
         $schedule->save();
         return response('success',200);
@@ -149,6 +175,12 @@ class SchedulesController extends Controller
 
     public function deleteAll(Request $request)
     {
+        if (Auth::user() && Auth::user()->hasRole('staff')) {
+            $room = Room::find($request->room_id);
+            if (!$room || (int) $room->theater_id !== (int) Auth::user()->theater_id) {
+                return response()->json(['error' => 'Khong the thao tac rap khac!'], 403);
+            }
+        }
 //        Schedule::where('room_id', $request->room)->where('date', $request->date)->delete();
 //        return redirect('admin/schedule?theater=' . $request->theater . '&room=' . $request->room . '&date=' . $request->date)
 //            ->with('success', 'Deleted all schedules successfully!');

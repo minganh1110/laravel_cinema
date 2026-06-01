@@ -9,11 +9,15 @@ use App\Models\Seat;
 use App\Models\Theater;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class RoomController extends Controller
 {
     public function postCreate(Request $request)
     {
+        if (Auth::user() && Auth::user()->hasRole('staff') && (int) Auth::user()->theater_id !== (int) $request->theaterId) {
+            return redirect('admin/theater')->with('warning', 'Khong the thao tac rap khac!');
+        }
         $roomType = RoomType::find($request->roomType);
         $theater = Theater::find($request->theaterId);
         //        dd($roomType->id);
@@ -46,7 +50,10 @@ class RoomController extends Controller
     }
     public function status(Request $request)
     {
-        $room = Room::find($request->room_id);         
+        $room = Room::find($request->room_id);
+        if (Auth::user() && Auth::user()->hasRole('staff') && (!$room || (int) $room->theater_id !== (int) Auth::user()->theater_id)) {
+            return response('forbidden', 403);
+        }
         $room['status'] = $request->active;
         $room->save();
         return response();
@@ -54,6 +61,9 @@ class RoomController extends Controller
 
     public function delete($id) {
         $room = Room::find($id);
+        if (Auth::user() && Auth::user()->hasRole('staff') && (!$room || (int) $room->theater_id !== (int) Auth::user()->theater_id)) {
+            return redirect('admin/theater')->with('warning', 'Khong the thao tac rap khac!');
+        }
         if ($room) {
             if ($room->schedules->count() == 0) {
                 $room->delete();
@@ -66,6 +76,9 @@ class RoomController extends Controller
 
     public function postEdit($id, Request $request) {
         $room = Room::find($id);
+        if (Auth::user() && Auth::user()->hasRole('staff') && (!$room || (int) $room->theater_id !== (int) Auth::user()->theater_id)) {
+            return redirect('admin/theater')->with('warning', 'Khong the thao tac rap khac!');
+        }
         if ($room) {
             $room->name = $request->name;
             $room->roomType_id = $request->type;

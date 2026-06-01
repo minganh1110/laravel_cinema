@@ -43,7 +43,9 @@
                             <select id="theater" style="width: 70%" class="statistical-sortby form-control">
                                 <option value="null" selected>Selected</option>
                                 <option value="ticket">Lọc theo vé</option>
-                                <option value="theater">Lọc theo rạp</option>
+                                @if(!auth()->user()->hasRole('staff'))
+                                    <option value="theater">Lọc theo rạp</option>
+                                @endif
                             </select>
                         </div>
                     </div>

@@ -910,6 +910,7 @@
 
         let results = [];
         let scanbotSDK, barcodeScanner;
+        const scanbotEnginePath = "{{ asset('admin_assets/scanbotSDK/wasm/') }}";
 
         class Config {
             static license() {
@@ -927,9 +928,26 @@
         window.onload = async () => {
             this.resizeContent();
 
-            scanbotSDK = await ScanbotSDK.initialize({ licenseKey: Config.license() });
+            scanbotSDK = await ScanbotSDK.initialize({
+                licenseKey: Config.license(),
+                enginePath: scanbotEnginePath
+            });
 
             $("#barcode-scanner-button").on('click', async (e) => {
+                if (!window.isSecureContext) {
+                    alert('Trình duyệt chỉ cho phép mở camera trên HTTPS hoặc localhost.');
+                    return;
+                }
+
+                const hasCameraPermission = await requestCameraPermission();
+                if (!hasCameraPermission) {
+                    return;
+                }
+
+                if (barcodeScanner) {
+                    return;
+                }
+
                 $("#barcode-scanner-controller").addClass('d-block');
 
                 const barcodeFormats = [
@@ -967,8 +985,7 @@
                     onBarcodesDetected: onBarcodesDetected,
                     returnBarcodeImage: true,
                     onError: onScannerError,
-                    barcodeFormats: barcodeFormats,
-                    preferredCamera: 'DroidCam Source 2'
+                    barcodeFormats: barcodeFormats
                 };
 
                 try {
@@ -1000,7 +1017,11 @@
         async function onBarcodesDetected(e) {
             let text = "";
             e.barcodes.forEach((barcode) => {
-                $('#userId').val(barcode.text);
+                const normalizedCode = normalizeScannedCode(barcode.text);
+                $('#userId').val(normalizedCode);
+                if (!normalizedCode) {
+                    return;
+                }
                 $.ajaxSetup({
                     headers: {
                         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
@@ -1011,7 +1032,7 @@
                     type: 'POST',
                     dataType: 'json',
                     data: {
-                        'code': barcode.text,
+                        'code': normalizedCode,
                     },
                     statusCode: {
                         200: (data) => {
@@ -1042,6 +1063,11 @@
             Toastify({ text: text.slice(0, -1), duration: 10000, avatar: result }).showToast();
         }
 
+        function normalizeScannedCode(rawValue) {
+            if (!rawValue) return '';
+            return String(rawValue).trim().replace(/^#/, '');
+        }
+
         async function onCameraSwitch(scanner) {
             const cameras = await scanner?.fetchAvailableCameras()
             if (cameras) {
@@ -1058,6 +1084,23 @@
         async function onScannerError(e) {
             console.log("Error:", e);
             alert(e.name + ': ' + e.message);
+        }
+
+        async function requestCameraPermission() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert('Thiết bị hoặc trình duyệt không hỗ trợ camera.');
+                return false;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                stream.getTracks().forEach((track) => track.stop());
+                return true;
+            } catch (e) {
+                console.log('Camera permission error:', e);
+                alert('Bạn chưa cấp quyền camera. Hãy cho phép camera trong trình duyệt rồi thử lại.');
+                return false;
+            }
         }
 
         async function addAllPagesTo(generator) {

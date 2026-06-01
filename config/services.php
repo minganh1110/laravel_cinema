@@ -38,6 +38,10 @@ return [
         'appId'=> env('FIREBASE_APP_ID'),
         'measurementId'=> env('FIREBASE_MEASUREMENT_ID'),
         'databaseURL'=>env('FIREBASE_DATABASE_URL')
-    ]
+    ],
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
+    ],
 
 ];

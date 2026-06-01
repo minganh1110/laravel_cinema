@@ -107,7 +107,7 @@
 
     {{-- ScanbotSDK --}}
 
-    <script src="https://cdn.jsdelivr.net/npm/scanbot-web-sdk@latest/bundle/ScanbotSDK.min.js"></script>
+    <script src="admin_assets/scanbotSDK/wasm/ScanbotSDK.min.js"></script>
     <!-- After, initialize the Scanbot SDK in your own script -->
 
     <script src="admin_assets/scanbotSDK/js/lib/toastify.js"></script>

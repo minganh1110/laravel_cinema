@@ -20,11 +20,13 @@
                         </div>
                         <div class="card-body px-0 pt-0 pb-2">
                             <div class="table-responsive p-0">
-                                <a style="float:right;padding-right:30px;" class="text-light">
-                                    <button class=" btn bg-gradient-info float-right mb-3" data-bs-toggle="modal" data-bs-target="#theaterCreateModal">
-                                        @lang('lang.create')
-                                    </button>
-                                </a>
+                                @hasrole('admin')
+                                    <a style="float:right;padding-right:30px;" class="text-light">
+                                        <button class=" btn bg-gradient-info float-right mb-3" data-bs-toggle="modal" data-bs-target="#theaterCreateModal">
+                                            @lang('lang.create')
+                                        </button>
+                                    </a>
+                                @endhasrole
 
                                 <table class="table align-items-center mb-0 ">
                                     <thead>
@@ -95,7 +97,9 @@
                 </div>
             </div>
         </div>
-        @include('admin.theater.create')
+        @hasrole('admin')
+            @include('admin.theater.create')
+        @endhasrole
         @foreach($theaters as $theater)
             @include('admin.theater.edit')
             @include('admin.room.create')

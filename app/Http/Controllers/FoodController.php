@@ -6,6 +6,7 @@ use App\Models\Food;
 use App\Models\Post;
 use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class FoodController extends Controller
 {
@@ -77,9 +78,25 @@ class FoodController extends Controller
     public function delete($id)
     {
         $food = Food::find($id);
-        Cloudinary::destroy($food['image']);
-        $food->delete();
-        return response()->json(['success' => 'Delete Successfully']);
+        if (!$food) {
+            return response()->json(['error' => 'Khong tim thay mon an!'], 404);
+        }
+
+        try {
+            DB::transaction(function () use ($food) {
+                // Remove combo relations first to avoid FK violations.
+                $food->combos()->detach();
+                $food->delete();
+            });
+
+            if (!empty($food['image'])) {
+                Cloudinary::destroy($food['image']);
+            }
+
+            return response()->json(['success' => 'Delete Successfully']);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => 'Khong the xoa mon an nay. Vui long thu lai!'], 500);
+        }
     }
     public function status(Request $request){
         $food = Food::find($request->food_id);

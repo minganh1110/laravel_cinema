@@ -1,6 +1,6 @@
 @extends('admin.layout.index')
 @section('content')
-@can('statistical')
+@hasanyrole('admin|staff')
 <div class="container-fluid py-4">
     <!-- Sales -->
     @include('admin.home.sales')
@@ -9,7 +9,7 @@
     <!-- Sales By movie -->
     @include('admin.home.revenue')
 </div>
-@endcan
+@endhasanyrole
 @endsection
 @section('scripts')
 <script type="text/javascript">

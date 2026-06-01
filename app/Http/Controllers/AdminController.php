@@ -18,6 +18,15 @@ use Spatie\Permission\Models\Role;
 
 class AdminController extends Controller
 {
+    private function isStaffUser(): bool
+    {
+        return Auth::check() && Auth::user()->hasRole('staff');
+    }
+
+    private function staffTheaterId(): ?int
+    {
+        return $this->isStaffUser() ? (int) Auth::user()->theater_id : null;
+    }
 
     public function __construct()
     {
@@ -30,9 +39,25 @@ class AdminController extends Controller
         $now = Carbon::now('Asia/Ho_Chi_Minh')->endOfDay();
         $year = Carbon::now('Asia/Ho_Chi_Minh')->subDays(365)->startOfYear()->toDateString();
         $start_of_month = Carbon::now('Asia/Ho_Chi_Minh')->startOfMonth();
-        $total_year = Ticket::whereBetween('created_at', [$year, $now])->where('hasPaid', 1)->orderBy('created_at', 'ASC')->get();
-        $theaters = Theater::orderBy('id', 'ASC')->get();
-        $ticket = Ticket::whereDate('created_at', Carbon::today())->where('hasPaid', 1)->get();
+        $totalYearQuery = Ticket::whereBetween('created_at', [$year, $now])->where('hasPaid', 1);
+        $ticketTodayQuery = Ticket::whereDate('created_at', Carbon::today())->where('hasPaid', 1);
+        if ($this->isStaffUser()) {
+            $totalYearQuery->whereHas('schedule.room', function ($q) {
+                $q->where('theater_id', $this->staffTheaterId());
+            });
+            $ticketTodayQuery->whereHas('schedule.room', function ($q) {
+                $q->where('theater_id', $this->staffTheaterId());
+            });
+        }
+        $total_year = $totalYearQuery->orderBy('created_at', 'ASC')->get();
+
+        $theatersQuery = Theater::orderBy('id', 'ASC');
+        if ($this->isStaffUser()) {
+            $theatersQuery->where('id', $this->staffTheaterId());
+        }
+        $theaters = $theatersQuery->get();
+
+        $ticket = $ticketTodayQuery->get();
         $ticket_seat = TicketSeat::get()->whereBetween('created_at', [$year, $now])->count();
         $user = User::role('user')->get();
         $movies = Movie::all();
@@ -99,7 +124,19 @@ class AdminController extends Controller
         $start_time = Carbon::createFromFormat('Y-m-d', $request->from_date)->startOfDay();
         $end_time = Carbon::createFromFormat('Y-m-d', $request->to_date)->endOfDay(); // lấy ngày cuối cùng
 
-        $get = Ticket::whereBetween('created_at', [$start_time, $end_time])->where('holdState', 0)->orderBy('created_at', 'ASC')->get();
+        $getQuery = Ticket::whereBetween('created_at', [$start_time, $end_time])->where('holdState', 0);
+        if ($this->isStaffUser()) {
+            $getQuery->whereHas('schedule.room', function ($q) {
+                $q->where('theater_id', $this->staffTheaterId());
+            });
+        }
+        $get = $getQuery->orderBy('created_at', 'ASC')->get();
+        if ($get->isEmpty()) {
+            return response()->json([
+                'success' => 'ThÃ nh cÃ´ng',
+                'chart_data' => []
+            ]);
+        }
         $value_first = $get->first();
         $value_last = $get->last();
 
@@ -148,30 +185,43 @@ class AdminController extends Controller
         $start_last_month = Carbon::now('Asia/Ho_Chi_Minh')->subMonth()->startOfMonth()->toDateString();
         $end_last_month = Carbon::now('Asia/Ho_Chi_Minh')->subMonth()->endOfMonth()->toDateString();
         $year = Carbon::now('Asia/Ho_Chi_Minh')->subDays(365)->startOfYear()->toDateString();
+        $baseTicketQuery = Ticket::where('holdState', 0);
+        if ($this->isStaffUser()) {
+            $baseTicketQuery->whereHas('schedule.room', function ($q) {
+                $q->where('theater_id', $this->staffTheaterId());
+            });
+        }
 
         if ($request['statistical_value'] == 'week') {
-            $get = Ticket::whereBetween('created_at', [$week, $now])->where('holdState', 0)->orderBy('created_at', 'ASC')->get();
+            $get = (clone $baseTicketQuery)->whereBetween('created_at', [$week, $now])->orderBy('created_at', 'ASC')->get();
             $value_first = $get->first();
             $value_last = $get->last();
             $date_current = date("d-m-Y", strtotime($value_first['created_at']));
         }
         if ($request['statistical_value'] == 'year') {
-            $get = Ticket::whereBetween('created_at', [$year, $now])->where('holdState', 0)->orderBy('created_at', 'ASC')->get();
+            $get = (clone $baseTicketQuery)->whereBetween('created_at', [$year, $now])->orderBy('created_at', 'ASC')->get();
             $value_first = $get->first();
             $value_last = $get->last();
             $date_current = date("m-Y", strtotime($value_first['created_at']));
         }
         if ($request['statistical_value'] == 'this_month') {
-            $get = Ticket::whereBetween('created_at', [$this_month, $now])->where('holdState', 0)->orderBy('created_at', 'ASC')->get();
+            $get = (clone $baseTicketQuery)->whereBetween('created_at', [$this_month, $now])->orderBy('created_at', 'ASC')->get();
             $value_first = $get->first();
             $value_last = $get->last();
             $date_current = date("d-m-Y", strtotime($value_first['created_at']));
         }
         if ($request['statistical_value'] == 'last_month') {
-            $get = Ticket::whereBetween('created_at', [$start_last_month, $end_last_month])->where('holdState', 0)->orderBy('created_at', 'ASC')->get();
+            $get = (clone $baseTicketQuery)->whereBetween('created_at', [$start_last_month, $end_last_month])->orderBy('created_at', 'ASC')->get();
             $value_first = $get->first();
             $value_last = $get->last();
             $date_current = date("d-m-Y", strtotime($value_first['created_at']));
+        }
+        if (!isset($get) || $get->isEmpty()) {
+            return response()->json([
+                'success' => 'ThÃ nh cÃ´ng',
+                'get' => [],
+                'chart_data' => [],
+            ]);
         }
         function date_statistical($option, $date)
         {
@@ -222,13 +272,29 @@ class AdminController extends Controller
         $now = Carbon::now('Asia/Ho_Chi_Minh')->endOfDay();
         $year = Carbon::now('Asia/Ho_Chi_Minh')->subDays(365)->startOfYear()->toDateString();
 
-        $get = Ticket::whereBetween('created_at', [$year, $now])->where('holdState', 0)->orderBy('created_at', 'ASC')->get();
+        $getQuery = Ticket::whereBetween('created_at', [$year, $now])->where('holdState', 0);
+        if ($this->isStaffUser()) {
+            $getQuery->whereHas('schedule.room', function ($q) {
+                $q->where('theater_id', $this->staffTheaterId());
+            });
+        }
+        $get = $getQuery->orderBy('created_at', 'ASC')->get();
+        if ($get->isEmpty()) {
+            return response()->json([
+                'success' => 'ThÃ nh cÃ´ng',
+                'chart_data' => [],
+            ]);
+        }
         $value_first = $get->first();
         $value_last = $get->last();
         $date_current = date("m-Y", strtotime($value_first['created_at']));
 
         $seat_count = 0;
-        $theaters = Theater::all();
+        $theaters = Theater::query();
+        if ($this->isStaffUser()) {
+            $theaters->where('id', $this->staffTheaterId());
+        }
+        $theaters = $theaters->get();
         foreach ($theaters as $theater) {
             $total[$theater->id] = 0;
         }
@@ -375,9 +441,17 @@ class AdminController extends Controller
     //Staff
     public function staff()
     {
-        $staff = User::orderBy('id', 'DESC')->with('roles', 'permissions')->Paginate(20);
+        $staff = User::role('staff')->orderBy('id', 'DESC')->with('roles', 'permissions');
+        if ($this->isStaffUser()) {
+            $staff->where('theater_id', $this->staffTheaterId());
+        }
+        $staff = $staff->Paginate(20);
         $permission = Permission::orderBy('id', 'asc')->get();
-        $theaters = Theater::all();
+        $theaters = Theater::query();
+        if ($this->isStaffUser()) {
+            $theaters->where('id', $this->staffTheaterId());
+        }
+        $theaters = $theaters->get();
 
         return view('admin.staff_account.list', [
             'staff' => $staff,
@@ -531,11 +605,20 @@ class AdminController extends Controller
     {
         $output = '';
         if ($request->search_movie == null) {
-            $movies = Movie::all();
+            $movies = Movie::query();
+            if ($this->isStaffUser()) {
+                $movies->whereHas('schedules.room', function ($q) {
+                    $q->where('theater_id', $this->staffTheaterId());
+                });
+            }
+            $movies = $movies->get();
             foreach ($movies as $movie) {
                 $total_seat = 0;
                 $total_price = 0;
                 foreach ($movie['schedules'] as $movie_schedule) {
+                    if ($this->isStaffUser() && (int) $movie_schedule->room->theater_id !== (int) $this->staffTheaterId()) {
+                        continue;
+                    }
                     foreach ($movie_schedule['Ticket'] as $movie_ticket) {
                         $total_seat += $movie_ticket['ticketseats']->count();
                         $total_price += $movie_ticket['totalPrice'];
@@ -547,11 +630,20 @@ class AdminController extends Controller
 
             $movies = $movies->sortByDesc('totalPrice');
         } else {
-            $movies = Movie::where('name', 'LIKE', '%' . $request->search_movie . '%')->get();
+            $movies = Movie::where('name', 'LIKE', '%' . $request->search_movie . '%');
+            if ($this->isStaffUser()) {
+                $movies->whereHas('schedules.room', function ($q) {
+                    $q->where('theater_id', $this->staffTheaterId());
+                });
+            }
+            $movies = $movies->get();
             foreach ($movies as $movie) {
                 $total_seat = 0;
                 $total_price = 0;
                 foreach ($movie['schedules'] as $movie_schedule) {
+                    if ($this->isStaffUser() && (int) $movie_schedule->room->theater_id !== (int) $this->staffTheaterId()) {
+                        continue;
+                    }
                     foreach ($movie_schedule['Ticket'] as $movie_ticket) {
                         $total_seat += $movie_ticket['ticketseats']->count();
                         $total_price += $movie_ticket['totalPrice'];
@@ -601,7 +693,11 @@ class AdminController extends Controller
     {
         $output = '';
         if ($request->search_theater == null) {
-            $theaters = Theater::all();
+            $theaters = Theater::query();
+            if ($this->isStaffUser()) {
+                $theaters->where('id', $this->staffTheaterId());
+            }
+            $theaters = $theaters->get();
             foreach ($theaters as $theater) {
                 $total_seat = 0;
                 $total_price = 0;
@@ -619,7 +715,11 @@ class AdminController extends Controller
 
             $theaters = $theaters->sortByDesc('totalPrice');
         } else {
-            $theaters = Theater::where('name', 'LIKE', '%' . $request->search_theater . '%')->get();
+            $theaters = Theater::where('name', 'LIKE', '%' . $request->search_theater . '%');
+            if ($this->isStaffUser()) {
+                $theaters->where('id', $this->staffTheaterId());
+            }
+            $theaters = $theaters->get();
             foreach ($theaters as $theater) {
                 $total_seat = 0;
                 $total_price = 0;

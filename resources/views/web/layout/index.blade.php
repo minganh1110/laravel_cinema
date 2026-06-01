@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html>
 
 <head>
@@ -40,6 +40,148 @@
     <style>
         a {
             text-decoration: none
+        }
+
+        .chatbot-toggle {
+            position: fixed;
+            right: 24px;
+            bottom: 126px;
+            width: 70px;
+            height: 70px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #06b6d4, #1d4ed8);
+            color: #fff;
+            box-shadow: 0 14px 28px rgba(29, 78, 216, .35);
+            z-index: 2000;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .chatbot-box {
+            position: fixed;
+            right: 24px;
+            bottom: 206px;
+            width: 392px;
+            max-width: calc(100vw - 24px);
+            background: #f4f7fb;
+            border: 1px solid #dce5f2;
+            border-radius: 18px;
+            box-shadow: 0 20px 48px rgba(15, 23, 42, .25);
+            overflow: hidden;
+            z-index: 2000;
+            display: none;
+        }
+
+        .chatbot-header {
+            padding: 14px 16px;
+            background: linear-gradient(120deg, #0f172a, #104e64 55%, #166534);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 20px;
+        }
+
+        .chatbot-header small {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            opacity: .9;
+        }
+
+        .chatbot-messages {
+            height: 280px;
+            overflow-y: auto;
+            padding: 12px;
+            background: #f4f7fb;
+        }
+
+        .chatbot-msg {
+            margin-bottom: 8px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            max-width: 90%;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            font-size: 14px;
+        }
+
+        .chatbot-msg.user {
+            margin-left: auto;
+            background: #dbeafe;
+            color: #0f3d8a;
+            border: 1px solid #bfdbfe;
+        }
+
+        .chatbot-msg.bot {
+            margin-right: auto;
+            background: #e5ebf5;
+            color: #1f2937;
+            border: 1px solid #d6deea;
+        }
+
+        .chatbot-quick {
+            padding: 4px 12px 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: #f4f7fb;
+            border-top: 1px solid #e4e9f2;
+        }
+
+        .chatbot-quick button {
+            border: 1px solid #d4deea;
+            border-radius: 12px;
+            background: #fff;
+            color: #1f2937;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 9px 10px;
+        }
+
+        .chatbot-form {
+            display: flex;
+            gap: 8px;
+            border-top: 1px solid #e4e9f2;
+            padding: 10px 12px 12px;
+            background: #fff;
+        }
+
+        .chatbot-form input {
+            flex: 1;
+            border: 1px solid #cfdae8;
+            border-radius: 24px;
+            padding: 10px 14px;
+            font-size: 14px;
+        }
+
+        .chatbot-form button {
+            border: none;
+            border-radius: 999px;
+            width: 40px;
+            height: 40px;
+            background: #16a34a;
+            color: #fff;
+            font-weight: 700;
+            padding: 0;
+            font-size: 18px;
+        }
+
+        @media (max-width: 576px) {
+            .chatbot-box {
+                right: 12px;
+                bottom: 188px;
+                width: calc(100vw - 24px);
+            }
+
+            .chatbot-toggle {
+                right: 12px;
+                bottom: 108px;
+                width: 62px;
+                height: 62px;
+            }
         }
 
         @yield('css')
@@ -87,6 +229,31 @@
 
     {{-- login --}}
     @include('web.common.login')
+
+        <button class="chatbot-toggle" id="chatbotToggle" type="button" title="TheSunBot">Chat</button>
+    <div class="chatbot-box" id="chatbotBox">
+        <div class="chatbot-header">
+            <div style="font-size:28px;line-height:1;">🤖</div>
+            <div>
+                TheSunBot
+                <small>Powered by TheSun AI</small>
+            </div>
+        </div>
+        <div class="chatbot-messages" id="chatbotMessages">
+            <div class="chatbot-msg bot">Xin chào, mình là TheSunBot. Mình có thể hỗ trợ phim, lịch chiếu, giá vé và cách đặt vé.</div>
+            <div class="chatbot-msg bot">Bạn có thể chọn nhanh bên dưới hoặc nhập câu hỏi tự do.</div>
+        </div>
+        <div class="chatbot-quick">
+            <button type="button" data-question="phim đang chiếu">Phim đang chiếu</button>
+            <button type="button" data-question="phim sắp chiếu">Phim sắp chiếu</button>
+            <button type="button" data-question="giá vé của từng vị trí ghế">Giá theo vị trí ghế</button>
+            <button type="button" data-question="cách đặt vé">Cách đặt vé</button>
+        </div>
+        <form class="chatbot-form" id="chatbotForm">
+            <input type="text" id="chatbotInput" placeholder="Ask me anything..." maxlength="1000">
+            <button type="submit">→</button>
+        </form>
+    </div>
     <!-- Zalo -->
     <script src="https://sp.zalo.me/plugins/sdk.js"></script>
 
@@ -115,7 +282,68 @@
     {{-- CKeditor --}}
     <script src="https://cdn.ckeditor.com/ckeditor5/38.1.1/classic/ckeditor.js"></script>
 
+    <script>
+        (function() {
+            const toggle = document.getElementById('chatbotToggle');
+            const box = document.getElementById('chatbotBox');
+            const form = document.getElementById('chatbotForm');
+            const input = document.getElementById('chatbotInput');
+            const messages = document.getElementById('chatbotMessages');
+            const quickButtons = document.querySelectorAll('.chatbot-quick button');
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+            function appendMessage(text, type) {
+                const div = document.createElement('div');
+                div.className = 'chatbot-msg ' + type;
+                div.textContent = text;
+                messages.appendChild(div);
+                messages.scrollTop = messages.scrollHeight;
+                return div;
+            }
+
+            toggle.addEventListener('click', function() {
+                box.style.display = box.style.display === 'block' ? 'none' : 'block';
+            });
+
+            quickButtons.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    input.value = btn.getAttribute('data-question') || '';
+                    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                });
+            });
+
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const message = input.value.trim();
+                if (!message) return;
+
+                appendMessage(message, 'user');
+                input.value = '';
+                const loadingNode = appendMessage('Đang trả lời...', 'bot');
+
+                try {
+                    const res = await fetch('/chatbot/ask', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrf
+                        },
+                        body: JSON.stringify({ message })
+                    });
+
+                    const data = await res.json();
+                    loadingNode.remove();
+                    appendMessage(data.reply || 'Xin lỗi, hiện tại mình chưa trả lời được.', 'bot');
+                } catch (err) {
+                    loadingNode.remove();
+                    appendMessage('Lỗi kết nối chatbot. Vui lòng thử lại sau.', 'bot');
+                }
+            });
+        })();
+    </script>
+
     @yield('js')
 </body>
 
 </html>
+
