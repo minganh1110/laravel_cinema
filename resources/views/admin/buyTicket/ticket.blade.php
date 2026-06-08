@@ -145,7 +145,7 @@
                                                                         <div class="d-inline-block me-2"
                                                                              style="width: 24px; height: 24px; background-color: {{ $seatType->color }}">
                                                                         </div>
-                                                                        {{ number_format($seatType->surcharge+$price+$room->roomType->surcharge) }} đ
+                                                                        {{ number_format($seatType->surcharge+$price+$roomSurcharge) }} đ
                                                                     </div>
                                                                 </li>
                                                             @endforeach
@@ -205,8 +205,10 @@
                                                                                 <div class="seat d-inline-block mx-1 align-middle py-1 px-0 seat_enable"
                                                                                      id="Seat_{{ $seat->row.$seat->col}}"
                                                                                      choice="0"
+                                                                                     data-seat-type="{{ mb_strtolower($seat->seatType->name) }}"
+                                                                                     data-seat-price="{{ $seat->seatType->surcharge + $roomSurcharge + $price }}"
                                                                                      style="background-color: {{ $seat->seatType->color }}; cursor: pointer; width: 30px; height: 30px; line-height: 22px; font-size: 10px; margin: 2px 0;"
-                                                                                     onclick="seatChoice('{{$seat->row}}', {{$seat->col}},{{$seat->seatType->surcharge + $room->roomType->surcharge + $price}})">
+                                                                                     onclick="seatChoice('{{$seat->row}}', {{$seat->col}},{{$seat->seatType->surcharge + $roomSurcharge + $price}})">
                                                                                     {{$seat->row.$seat->col }}
                                                                                 </div>
                                                                             @else
@@ -514,10 +516,47 @@
         let $holdState = false;
 
         $(document).ready(() => {
+            isCoupleSeatType = (seatType) => {
+                const val = (seatType || '').toString().toLowerCase();
+                return val.includes('couple') || val.includes('doi') || val.includes('cap');
+            }
 
-            seatChoice = (row, col, price) => {
+            findPairSeat = (row, col, seatType) => {
+                const rightSeat = $('#Seats').find('#Seat_' + row + (col + 1));
+                if (rightSeat.length && parseInt(rightSeat.attr('choice')) === 0 &&
+                    (rightSeat.attr('data-seat-type') || '').toLowerCase() === seatType) {
+                    return { col: col + 1, price: parseInt(rightSeat.attr('data-seat-price')) || 0 };
+                }
+
+                const leftSeat = $('#Seats').find('#Seat_' + row + (col - 1));
+                if (leftSeat.length && parseInt(leftSeat.attr('choice')) === 0 &&
+                    (leftSeat.attr('data-seat-type') || '').toLowerCase() === seatType) {
+                    return { col: col - 1, price: parseInt(leftSeat.attr('data-seat-price')) || 0 };
+                }
+                return null;
+            }
+
+            findSelectedPairSeat = (row, col, seatType) => {
+                const rightSeat = $('#Seats').find('#Seat_' + row + (col + 1));
+                if (rightSeat.length && parseInt(rightSeat.attr('choice')) === 1 &&
+                    (rightSeat.attr('data-seat-type') || '').toLowerCase() === seatType) {
+                    return { col: col + 1, price: parseInt(rightSeat.attr('data-seat-price')) || 0 };
+                }
+
+                const leftSeat = $('#Seats').find('#Seat_' + row + (col - 1));
+                if (leftSeat.length && parseInt(leftSeat.attr('choice')) === 1 &&
+                    (leftSeat.attr('data-seat-type') || '').toLowerCase() === seatType) {
+                    return { col: col - 1, price: parseInt(leftSeat.attr('data-seat-price')) || 0 };
+                }
+                return null;
+            }
+
+            seatChoice = (row, col, price, internalSelect = false) => {
                 var $seatCurrent = $('#Seats').find('#Seat_' + row + col);
                 var choice = parseInt($seatCurrent.attr('choice'));
+                const seatType = ($seatCurrent.attr('data-seat-type') || '').toLowerCase();
+                const isCouple = isCoupleSeatType(seatType);
+
                 if (choice === 1) {
                     $i--;
                     $seatCurrent.replaceWith($arrSeatHtml[row + col]);
@@ -525,17 +564,33 @@
                     $sum -= price;
                     $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
                     delete $ticket_seats[row + col];
-                } else {
-                    $i++;
-                    // Gới hạn chọn ghế
-                    // if ($i >= 8) {
-                    //     alert('chọn tối đa 8 ghế');
-                    //     return;
-                    // }
 
+                    if (isCouple && !internalSelect) {
+                        const selectedPair = findSelectedPairSeat(row, col, seatType);
+                        if (selectedPair) {
+                            seatChoice(row, selectedPair.col, selectedPair.price, true);
+                        }
+                    }
+                } else {
+                    let pairSeat = null;
+                    if (isCouple && !internalSelect) {
+                        pairSeat = findPairSeat(row, col, seatType);
+                        if (!pairSeat) {
+                            alert('Ghe cap doi phai chon theo cap lien ke.');
+                            return;
+                        }
+                    }
+
+                    const seatsNeed = (isCouple && !internalSelect) ? 2 : 1;
+                    if (($i + seatsNeed) > 8) {
+                        alert('Chon toi da 8 ghe');
+                        return;
+                    }
+
+                    $i++;
                     $arrSeatHtml[row + col] = $seatCurrent.clone();
                     $seatCurrent.replaceWith(`<div class="seat d-inline-block mx-1 align-middle py-1 px-0 seat_enable"
-                        id="Seat_${row + col}" choice="1" onclick="seatChoice('${row}', ${col}, ${price})"
+                        id="Seat_${row + col}" choice="1" data-seat-type="${seatType}" data-seat-price="${price}" onclick="seatChoice('${row}', ${col}, ${price})"
                         style="background-color: #dc3545; cursor: pointer; width: 30px; height: 30px; line-height: 22px; font-size: 10px;
                         margin: 2px 0;"><i class="fa-solid text-light fa-check"></i>
                         </div>`)
@@ -545,9 +600,11 @@
                     $sum += price;
                     $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
 
+                    if (isCouple && !internalSelect && pairSeat) {
+                        seatChoice(row, pairSeat.col, pairSeat.price, true);
+                    }
                 }
             }
-
             checkSeats = () => {
                 $seats = $('#Seats').find('.seat');
                 for (let i = 0; i < $seats.length; i++) {
@@ -878,7 +935,13 @@
             btnMoneyPayment = () => {
                 moneyOut = parseInt($('#moneyOut').val());
                 if (moneyOut >= 0) {
-                    $('#moneyPayment').submit();
+                    Swal.fire({
+                        title: 'Thanh toán thành công',
+                        icon: 'success',
+                        confirmButtonText: 'Ok'
+                    }).then(() => {
+                        $('#moneyPayment').submit();
+                    });
                 } else {
                     Swal.fire({
                         title: 'chưa đủ tiền thanh toán',
@@ -1121,3 +1184,5 @@
         }
     </script>
 @endsection
+
+

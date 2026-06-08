@@ -26,6 +26,22 @@
                                 </div>
                             </div>
                             <div class="col-12">
+                                @if(!empty($showTheaterFilter))
+                                    <div class="form-group">
+                                        <label for="theater_{{$combo->id}}">@lang('lang.theater')</label>
+                                        <select id="theater_{{$combo->id}}" class="form-control" name="theater_id" required>
+                                            @foreach($theaters as $theater)
+                                                <option value="{{ $theater->id }}" @if((int)$combo->theater_id === (int)$theater->id) selected @endif>
+                                                    {{ $theater->name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @else
+                                    <input type="hidden" name="theater_id" value="{{ $currentTheaterId }}">
+                                @endif
+                            </div>
+                            <div class="col-12">
                                 <div class="form-group file-uploader">
                                     <label for="img_{{$combo->id}}">@lang('lang.image')</label>
                                     <input id="img_{{$combo->id}}" type='file' name='Image' class="form-control image-combo">

@@ -7,6 +7,19 @@
                     <div class="card mb-4">
                         <div class="card-header pb-0">
                             <h6>@lang('lang.food')</h6>
+                            @if(!empty($showTheaterFilter))
+                                <form method="GET" action="/admin/food" class="mt-3" style="max-width: 320px;">
+                                    <label class="form-label">@lang('lang.theater')</label>
+                                    <select class="form-control" name="theater_id" onchange="this.form.submit()">
+                                        <option value="">Tất cả rạp</option>
+                                        @foreach($theaters as $theater)
+                                            <option value="{{ $theater->id }}" @if((int)($selectedTheaterId ?? 0) === (int)$theater->id) selected @endif>
+                                                {{ $theater->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </form>
+                            @endif
                         </div>
                         <div class="card-body px-0 pt-0 pb-2">
                             <div class="table-responsive p-0">
@@ -18,6 +31,7 @@
                                     <thead>
                                     <tr>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.name')</th>
+                                        <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.theater')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.image')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.price')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.status')</th>
@@ -30,6 +44,9 @@
                                         <tr>
                                             <td class="align-middle text-center">
                                                 <h6 class="mb-0 text-sm ">{!! $value['name'] !!}</h6>
+                                            </td>
+                                            <td class="align-middle text-center">
+                                                <span class="text-secondary font-weight-bold">{!! $value->theater->name ?? 'N/A' !!}</span>
                                             </td>
                                             <td class="align-middle text-center">
                                                 @if(strstr($value['image'],"https") == "")

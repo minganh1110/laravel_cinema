@@ -136,7 +136,7 @@ class WebController extends Controller
         // Lấy tất cả các loại ghế.
         $seatTypes = SeatType::all();
         // Lấy tất cả các combo có trạng thái status là 1.
-        $combos = Combo::where('status', 1)->get();
+        $combos = Combo::where('status', 1)->where('theater_id', optional(optional(Schedule::find($schedule_id))->room)->theater_id)->with('foods')->get();
         // Lấy tất cả các vé cho lịch chiếu có ID là $schedule_id.
         $tickets = Ticket::where('schedule_id', $schedule_id)->get();
         $schedule = Schedule::find($schedule_id);
@@ -145,16 +145,28 @@ class WebController extends Controller
         // Nếu thời gian bắt đầu trước 17:00, lấy giá vé tương ứng.
         // Nếu thời gian bắt đầu sau 17:00, lấy giá vé tương ứng.
         if (strtotime($schedule->startTime) < strtotime('17:00')) {
-            $price = Price::where('generation', 'vtt')
-                ->where('day', 'like', '%' . date('l', strtotime($schedule->date)) . '%')
-                ->where('after', '08:00')->get()->first()->price;
+            $priceRow = Price::resolvePrice('vtt', $schedule->date, '08:00', $schedule->room->theater_id);
         } else {
-            $price = Price::where('generation', 'vtt')
-                ->where('day', 'like', '%' . date('l', strtotime($schedule->date)) . '%')
-                ->where('after', '17:00')->get()->first()->price;
+            $priceRow = Price::resolvePrice('vtt', $schedule->date, '17:00', $schedule->room->theater_id);
+        }
+        $price = $priceRow ? $priceRow->price : 0;
+        $theaterId = $schedule->room->theater_id;
+        $seatSurchargeMap = DB::table('theater_seattype_surcharges')
+            ->where('theater_id', $theaterId)
+            ->pluck('surcharge', 'seattype_id');
+        foreach ($seatTypes as $seatType) {
+            if (isset($seatSurchargeMap[$seatType->id])) {
+                $seatType->surcharge = $seatSurchargeMap[$seatType->id];
+            }
         }
         // Lấy phụ phí phòng chiếu theo loại phòng và các thông tin khác
-        $roomSurcharge = $schedule->room->roomType->surcharge;
+        $roomSurcharge = DB::table('theater_roomtype_surcharges')
+            ->where('theater_id', $theaterId)
+            ->where('roomtype_id', $schedule->room->roomType_id)
+            ->value('surcharge');
+        if ($roomSurcharge === null) {
+            $roomSurcharge = $schedule->room->roomType->surcharge;
+        }
         $room = $schedule->room;
         $movie = $schedule->movie;
 
@@ -238,10 +250,17 @@ class WebController extends Controller
     {
         // Tìm vé dựa trên ticket_id từ yêu cầu
         $ticket = Ticket::find($request->ticket_id);
+        if (!$ticket || !$ticket->schedule || !$ticket->schedule->room) {
+            return response('invalid ticket', 404);
+        }
+        $theaterId = $ticket->schedule->room->theater_id;
         foreach ($request->ticketCombos as $ticketCombo) {
             // Lặp qua từng combo trong danh sách ticketCombos từ yêu cầu.
             // Tìm đối tượng Combo dựa trên ID combo (ticketCombo[0]).
             $combo = Combo::find($ticketCombo[0]);
+            if (!$combo || (int) $combo->theater_id !== (int) $theaterId) {
+                return response('combo not allowed for this theater', 403);
+            }
             // Tạo chi tiết combo
             $details = '';
             // Lặp qua từng món ăn (foods) trong combo và thêm thông tin về số lượng và tên món ăn vào chuỗi details.
@@ -701,3 +720,6 @@ class WebController extends Controller
         ]);
     }
 }
+
+
+

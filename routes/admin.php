@@ -53,7 +53,8 @@ Route::prefix('admin')->middleware('admin', 'role:admin|staff')->group(function 
 
     //TODO Buy ticket
     Route::prefix('buyTicket')->group(function () {
-        Route::post('/handleResult', [StaffController::class, 'handleResult']);
+        Route::match(['get', 'post'], '/handleResult', [StaffController::class, 'handleResult']);
+        Route::get('/ticketPdf/{ticket}', [StaffController::class, 'downloadTicketPdf']);
         Route::post('/createPayment', [StaffController::class, 'createPayment']);
         Route::post('/ticketPayment', [StaffController::class, 'ticketPayment']);
         Route::post('/scanBC', [StaffController::class, 'scanBarcode']);

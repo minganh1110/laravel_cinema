@@ -11,11 +11,17 @@ class Food extends Model
 
     protected $table = 'foods';
     protected $fillable = [
+        'theater_id',
         'name',
         'image',
         'price',
         'status'
     ];
+
+    public function theater()
+    {
+        return $this->belongsTo(Theater::class, 'theater_id', 'id');
+    }
 
     public function combos()
     {

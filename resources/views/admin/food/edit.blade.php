@@ -14,13 +14,28 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="example-text-input" class="form-control-label">@lang('lang.name')</label>
-                                    <input class="form-control" type="text" value="{!! $value['name'] !!}">
+                                    <input class="form-control" type="text" value="{!! $value['name'] !!}" name="name">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="example-text-input" class="form-control-label">@lang('lang.price')</label>
                                     <input class="form-control" type="number" value="{!! $value['price']!!}" name="price">
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label class="form-control-label">@lang('lang.theater')</label>
+                                    <select class="form-control" name="theater_id" @if(!empty($currentTheaterId)) disabled @endif>
+                                        @foreach($theaters as $theater)
+                                            <option value="{{ $theater->id }}" @if((int)$value['theater_id'] === (int)$theater->id) selected @endif>
+                                                {{ $theater->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if(!empty($currentTheaterId))
+                                        <input type="hidden" name="theater_id" value="{{ $currentTheaterId }}">
+                                    @endif
                                 </div>
                             </div>
                             <div class="col-md-12">

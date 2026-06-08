@@ -208,6 +208,34 @@
                                                     </div>
 
                                                     <div class="form-check mb-3">
+                                                        <input id="bankCode2" class="btn-check" type="radio" name="bankCode" value="VNBANK"
+                                                               aria-label="">
+                                                        <label for="bankCode2"
+                                                               class="custom-control-label btn btn-outline-primary fw-semibold fs-4 w-100 text-start
+                                                               text-dark">
+                                                            Thanh toán qua thẻ ATM/Tài khoản nội địa
+                                                        </label>
+                                                        <div class="small text-muted mb-3">
+                                                            <div>Thông tin test sandbox VNPAY:</div>
+                                                            <div>Ngân hàng: NCB</div>
+                                                            <div>Số thẻ: 9704198526191432198</div>
+                                                            <div>Tên chủ thẻ: NGUYEN VAN A</div>
+                                                            <div>Ngày phát hành: 07/15</div>
+                                                            <div>OTP: 123456</div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="form-check mb-3">
+                                                        <input id="bankCode3" class="btn-check" type="radio" name="bankCode" value="INTCARD"
+                                                               aria-label="">
+                                                        <label for="bankCode3"
+                                                               class="custom-control-label btn btn-outline-primary fw-semibold fs-4 w-100 text-start
+                                                               text-dark">
+                                                            Thanh toán qua thẻ quốc tế
+                                                        </label>
+                                                    </div>
+
+                                                    <div class="form-check mb-3">
                                                         <input id="bankCode4" class="btn-check" type="radio" name="bankCode" value="MONEY"
                                                                aria-label="" checked>
                                                         <label for="bankCode4"
@@ -222,6 +250,7 @@
                                                 <input type="hidden" id="timePayment" name="time" value="">
                                                 <input type="hidden" id="ticket_id" name="ticket_id" value="">
                                                 <input type="hidden" name="userCode" id="userCode">
+                                                <input type="hidden" name="type" value="combo">
                                             </div>
 
                                         </div>

@@ -17,6 +17,7 @@ class PaymentController extends Controller
         $ticket->holdState = false;
         $ticket->totalPrice = $request->totalPrice;
         $ticket->save();
+        session(['payment_point_' . $ticket->code => (int) $request->point]);
 
         return response('', 200);
     }
@@ -24,8 +25,8 @@ class PaymentController extends Controller
     public function create(Request $request)
     {
         $ticket = Ticket::find($request->ticket_id);
-        $vnp_TmnCode = "6JQZ09G6"; //Mã định danh merchant kết nối (Terminal Id)
-        $vnp_HashSecret = "QCTWPIWUGYNUJNXJAJMQKHUBCXZMDZXU"; //Secret key
+        $vnp_TmnCode = "EW39U6I1"; //Mã định danh merchant kết nối (Terminal Id)
+        $vnp_HashSecret = "5NIYLTDYVRAYLQKM1DFHICJ6GS8O91YL"; //Secret key
         $vnp_Url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
         $vnp_Returnurl = $request->getSchemeAndHttpHost() . "/payment/result?point=" . $request->point . '&hasDiscount=' . $request->hasDiscount;
 
@@ -86,7 +87,10 @@ class PaymentController extends Controller
     {
 
         // Tìm vé dựa trên mã giao dịch
-        $ticket = Ticket::where('code', $request->vnp_TxnRef)->get()->first();
+        $ticket = Ticket::where('code', $request->vnp_TxnRef)->first();
+        if (!$ticket) {
+            return redirect('/');
+        }
         // Xử lý kết quả giao dịch dựa trên mã phản hồi
         switch ($request->vnp_ResponseCode) {
             case '00':
@@ -100,13 +104,20 @@ class PaymentController extends Controller
                 // Tính điểm thưởng cho người dùng dựa trên tổng số tiền thanh toán
                 $user = Auth::user();
                 $money_payment = 0;
-                foreach ($user['ticket'] as $ticket) {
-                    $money_payment += $ticket['totalPrice'];
+                foreach ($user['ticket'] as $userTicket) {
+                    $money_payment += $userTicket['totalPrice'];
                 }
                 if ($money_payment < 4000000) {
                     $point = ($ticket['totalPrice']) * 5 / 100;
                 } else {
                     $point = ($ticket['totalPrice']) * 10 / 100;
+                }
+                $pointUsed = (int) session('payment_point_' . $ticket->code, (int) $request->point);
+                if ($pointUsed > 0) {
+                    if ($pointUsed > $user->point) {
+                        $pointUsed = $user->point;
+                    }
+                    $user->point -= $pointUsed;
                 }
                 // Nếu vé không có mã giảm giá (hasDiscount là 'false'), cập nhật điểm thưởng cho người dùng.
                 if ($request->hasDiscount == 'false') {
@@ -118,6 +129,27 @@ class PaymentController extends Controller
                 }
 
                 $user->save();
+                session()->forget('payment_point_' . $ticket->code);
+
+                // Gửi email vé cho khách hàng kèm link xem vé trực tuyến
+                if (!empty($user->email) && $user->email_verified == true) {
+                    $ticket->load(['schedule.movie', 'schedule.room.theater', 'ticketSeats']);
+                    $link_ticket = $request->getSchemeAndHttpHost() . '/tickets/completed/' . $ticket->id;
+                    try {
+                        Mail::send('web.pages.ticket_info_mail', [
+                            'name' => $user->fullName,
+                            'ticket' => $ticket,
+                            'link_ticket' => $link_ticket,
+                        ], function ($email) use ($user, $ticket) {
+                            $email->subject('Vé xem phim #' . $ticket->code . ' tại TheSun');
+                            $email->to($user->email);
+                        });
+                    } catch (\Throwable $e) {
+                        // Không chặn luồng thanh toán nếu gửi mail thất bại
+                        report($e);
+                    }
+                }
+
                 // Chuyển hướng người dùng đến trang hoàn tất vé
                 return redirect()->action([WebController::class, 'ticketCompleted'], $ticket->id);
             default:

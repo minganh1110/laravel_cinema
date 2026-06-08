@@ -1,0 +1,95 @@
+<mxfile host="app.diagrams.net" modified="2026-06-01T11:35:00.000Z" agent="Mozilla/5.0" version="24.7.17" type="device">
+  <diagram id="uml-fixed-clean" name="UML Fixed Clean">
+    <mxGraphModel dx="1800" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1800" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- White theme, horizontal text (no green) -->
+
+        <mxCell id="User" value="User&#xa;---------------------------&#xa;- id: int&#xa;- fullName: string&#xa;- email: string&#xa;- phone: string&#xa;- point: int&#xa;- theater_id: int&#xa;---------------------------&#xa;+ ticket()&#xa;+ theater()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="260" height="220" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Theater" value="Theater&#xa;---------------------------&#xa;- id: int&#xa;- name: string&#xa;- address: string&#xa;- city: string&#xa;- location: string&#xa;- status: bool&#xa;---------------------------&#xa;+ rooms()&#xa;+ schedulesByDateAndMovie()&#xa;+ schedulesByTheaterAndMovie()&#xa;+ Ticket()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="40" width="300" height="270" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="RoomType" value="RoomType&#xa;---------------------------&#xa;- id: int&#xa;- name: string&#xa;- surchange: int&#xa;- status: bool&#xa;---------------------------&#xa;+ rooms()&#xa;+ schedulesByDateAndTheaterAndMovie()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="680" y="40" width="300" height="220" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Movie" value="Movie&#xa;---------------------------&#xa;- id: int&#xa;- name: string&#xa;- releaseDate: date&#xa;- endDate: date&#xa;- rating_id: int&#xa;- status: bool&#xa;---------------------------&#xa;+ casts()&#xa;+ directors()&#xa;+ movieGenres()&#xa;+ rating()&#xa;+ schedules()&#xa;+ schedulesByDateAndTheater()&#xa;+ schedulesEarlyByTheaterAndDate()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="40" width="320" height="300" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Room" value="Room&#xa;---------------------------&#xa;- id: int&#xa;- name: string&#xa;- theater_id: int&#xa;- roomType_id: int&#xa;- status: bool&#xa;---------------------------&#xa;+ theater()&#xa;+ roomType()&#xa;+ seats()&#xa;+ rows()&#xa;+ schedules()&#xa;+ schedulesbyDate()&#xa;+ latestScheduleByDate()&#xa;+ schedulesByDateAndMovie()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="390" width="320" height="310" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Seat" value="Seat&#xa;---------------------------&#xa;- id: int&#xa;- row: string&#xa;- col: int&#xa;- seat_type_id: int&#xa;- room_id: int&#xa;- status: bool&#xa;---------------------------&#xa;+ seatType()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="420" width="260" height="220" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Schedule" value="Schedule&#xa;---------------------------&#xa;- id: int&#xa;- room_id: int&#xa;- movie_id: int&#xa;- audio_id: int&#xa;- subtitle_id: int&#xa;- date: date&#xa;- startTime: time&#xa;- endTime: time&#xa;- early: bool&#xa;- status: bool&#xa;---------------------------&#xa;+ room()&#xa;+ movie()&#xa;+ audio()&#xa;+ subtitle()&#xa;+ theaters()&#xa;+ Ticket()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="680" y="390" width="330" height="350" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Ticket" value="Ticket&#xa;---------------------------&#xa;- id: int&#xa;- schedule_id: int&#xa;- user_id: int&#xa;- holdState: bool&#xa;- status: bool&#xa;- code: string&#xa;- hasPaid: bool&#xa;- totalPrice: int&#xa;---------------------------&#xa;+ ticketSeats()&#xa;+ ticketCombos()&#xa;+ schedule()&#xa;+ ticketFoods()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="390" width="300" height="290" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="TicketSeat" value="TicketSeat&#xa;---------------------------&#xa;- id: int&#xa;- row: string&#xa;- col: int&#xa;- price: int&#xa;- ticket_id: int&#xa;- seatType: string&#xa;---------------------------&#xa;+ ticket()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="390" width="260" height="230" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Food" value="Food&#xa;---------------------------&#xa;- id: int&#xa;- theater_id: int&#xa;- name: string&#xa;- image: string&#xa;- price: int&#xa;- status: bool&#xa;---------------------------&#xa;+ theater()&#xa;+ combos()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="790" width="260" height="240" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Combo" value="Combo&#xa;---------------------------&#xa;- id: int&#xa;- theater_id: int&#xa;- name: string&#xa;- image: string&#xa;- price: int&#xa;- status: bool&#xa;---------------------------&#xa;+ theater()&#xa;+ foods()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="620" y="790" width="260" height="240" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Price" value="Price&#xa;---------------------------&#xa;- id: int&#xa;- user_id: int&#xa;- theater_id: int&#xa;- price: int&#xa;- day: string&#xa;- after: string&#xa;- generation: string&#xa;---------------------------&#xa;+ resolvePrice()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="920" y="790" width="260" height="240" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Cast" value="Cast&#xa;---------------------------&#xa;- id: int&#xa;- name: string&#xa;---------------------------&#xa;+ movies()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1220" y="790" width="220" height="170" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="Director" value="Director&#xa;---------------------------&#xa;- id: int&#xa;- name: string&#xa;---------------------------&#xa;+ movies()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1470" y="790" width="220" height="170" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="MovieGenres" value="MovieGenres&#xa;---------------------------&#xa;- id: int&#xa;- name: string&#xa;- status: bool&#xa;---------------------------&#xa;+ movies()" style="shape=rectangle;rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1720" y="790" width="240" height="190" as="geometry"/>
+        </mxCell>
+
+        <!-- Orthogonal edges -->
+        <mxCell id="r1" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Theater" target="Room"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r2" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="RoomType" target="Room"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r3" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Room" target="Seat"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r4" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Room" target="Schedule"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r5" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Movie" target="Schedule"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="r6" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="User" target="Ticket"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r7" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Schedule" target="Ticket"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r8" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Ticket" target="TicketSeat"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="r9" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Theater" target="Food"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r10" value="1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Theater" target="Combo"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r11" value="*..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Food" target="Combo"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="r12" value="0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="User" target="Price"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r13" value="0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Theater" target="Price"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="r14" value="*..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Movie" target="Cast"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r15" value="*..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Movie" target="Director"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r16" value="*..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=block;endFill=1;" edge="1" parent="1" source="Movie" target="MovieGenres"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

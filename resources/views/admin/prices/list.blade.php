@@ -8,11 +8,22 @@
                 <div class="card mb-4">
                     <div class="card-header pb-0">
                         <h6>@lang('lang.manage_ticket_price')</h6>
+                        <form action="admin/prices" method="get" class="mt-3" id="theaterPriceForm">
+                            <label for="theater_id" class="form-label mb-1">@lang('lang.theater')</label>
+                            <select name="theater_id" id="theater_id" class="form-control" style="max-width: 380px;">
+                                @foreach($theaters as $theater)
+                                    <option value="{{ $theater->id }}" @if($selectedTheaterId == $theater->id) selected @endif>
+                                        {{ $theater->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </form>
                     </div>
                     <div class="card-body px-0 pt-0 pb-2 mt-5">
                         <div class="table-responsive ">
                             <form action="admin/prices/edit" method="post">
                                 @csrf
+                                <input type="hidden" name="theater_id" value="{{ $selectedTheaterId }}">
                                 <table class="table table-bordered align-items-center text-center">
                                     <thead class="table-primary">
                                     <tr>
@@ -209,4 +220,11 @@
     </div>
 @endsection
 @section('scripts')
+    <script>
+        $(document).ready(function () {
+            $('#theater_id').on('change', function () {
+                $('#theaterPriceForm').trigger('submit');
+            });
+        });
+    </script>
 @endsection

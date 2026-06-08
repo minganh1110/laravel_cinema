@@ -13,9 +13,11 @@ use App\Models\Ticket;
 use App\Models\TicketCombo;
 use App\Models\TicketFood;
 use App\Models\User;
+use App\Services\TicketPdfGenerator;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class StaffController extends Controller
 {
@@ -69,20 +71,35 @@ class StaffController extends Controller
             }
         }
 
-        $seatTypes = SeatType::all();
-        $combos = Combo::where('status', 1)->get();
-        $tickets = Ticket::where('schedule_id', $schedule_id)->get();
         $schedule = Schedule::find($schedule_id);
+        $seatTypes = SeatType::all();
+        $combos = Combo::where('status', 1)
+            ->where('theater_id', $schedule->room->theater_id)
+            ->with('foods')
+            ->get();
+        $tickets = Ticket::where('schedule_id', $schedule_id)->get();
         if (strtotime($schedule->startTime) < strtotime('17:00')) {
-            $price = Price::where('generation', 'vtt')
-                ->where('day', 'like', '%' . date('l', strtotime($schedule->date)) . '%')
-                ->where('after', '08:00')->get()->first()->price;
+            $priceRow = Price::resolvePrice('vtt', $schedule->date, '08:00', $schedule->room->theater_id);
         } else {
-            $price = Price::where('generation', 'vtt')
-                ->where('day', 'like', '%' . date('l', strtotime($schedule->date)) . '%')
-                ->where('after', '17:00')->get()->first()->price;
+            $priceRow = Price::resolvePrice('vtt', $schedule->date, '17:00', $schedule->room->theater_id);
         }
-        $roomSurcharge = $schedule->room->roomType->surcharge;
+        $price = $priceRow ? $priceRow->price : 0;
+        $theaterId = $schedule->room->theater_id;
+        $roomSurcharge = DB::table('theater_roomtype_surcharges')
+            ->where('theater_id', $theaterId)
+            ->where('roomtype_id', $schedule->room->roomType_id)
+            ->value('surcharge');
+        if ($roomSurcharge === null) {
+            $roomSurcharge = $schedule->room->roomType->surcharge;
+        }
+        $seatSurchargeMap = DB::table('theater_seattype_surcharges')
+            ->where('theater_id', $theaterId)
+            ->pluck('surcharge', 'seattype_id');
+        foreach ($seatTypes as $seatType) {
+            if (isset($seatSurchargeMap[$seatType->id])) {
+                $seatType->surcharge = $seatSurchargeMap[$seatType->id];
+            }
+        }
         $room = $schedule->room;
         $movie = $schedule->movie;
 
@@ -114,17 +131,23 @@ class StaffController extends Controller
     public function createPayment(Request $request)
     {
         $ticket = Ticket::find($request->ticket_id);
-        $vnp_TmnCode = "6JQZ09G6"; //Mã định danh merchant kết nối (Terminal Id)
-        $vnp_HashSecret = "QCTWPIWUGYNUJNXJAJMQKHUBCXZMDZXU"; //Secret key
+        if (!$ticket) {
+            return redirect('admin/buyCombo')->with('fail', 'không tìm thấy vé!');
+        }
+
+        $vnp_TmnCode = "EW39U6I1"; // Mã định danh merchant giống luồng đặt vé trực tuyến
+        $vnp_HashSecret = "5NIYLTDYVRAYLQKM1DFHICJ6GS8O91YL"; // Secret key giống luồng đặt vé trực tuyến
         $vnp_Url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+        $paymentType = $request->type ?: (empty($ticket->schedule_id) ? 'combo' : 'ticket');
         $vnp_Returnurl = $request->getSchemeAndHttpHost()
-            . "/payment/result?point=" . $request->point . "type=" . $request->type;
-        $vnp_apiUrl = "http://sandbox.vnpayment.vn/merchant_webapi/merchant.html";
-        $apiUrl = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction";
+            . "/admin/buyTicket/handleResult?point=" . (int) $request->point
+            . "&type=" . urlencode($paymentType)
+            . "&userCode=" . urlencode((string) $request->userCode);
         //Config input format
         //Expire
         $startTime = date("YmdHis");
-        $expire = date('YmdHis', strtotime('+' . $request->time . 'minutes', strtotime($startTime)));
+        $paymentMinutes = (int) $request->time > 0 ? (int) $request->time : 15;
+        $expire = date('YmdHis', strtotime('+' . $paymentMinutes . ' minutes', strtotime($startTime)));
 
         $vnp_TxnRef = $ticket->code; //Mã giao dịch thanh toán tham chiếu của merchant
         $vnp_Amount = $ticket->totalPrice; // Số tiền thanh toán
@@ -175,7 +198,7 @@ class StaffController extends Controller
         return redirect($vnp_Url);
     }
 
-    public function handleResult(Request $request)
+    public function handleResult(Request $request, TicketPdfGenerator $ticketPdfGenerator)
     {
         //        array:12 [▼
         //              "vnp_Amount" => "7500000"
@@ -201,36 +224,50 @@ class StaffController extends Controller
 
 
         $ticket = Ticket::where('code', $request->vnp_TxnRef)->get()->first();
+        if (!$ticket) {
+            return redirect('admin/buyTicket')->with('fail', 'không tìm thấy vé!');
+        }
+
         switch ($request->vnp_ResponseCode) {
             case '00':
                 if ($request->userCode) {
                     $user = User::where('code', $request->userCode)->first();
-                    $money_payment = 0;
-                    foreach ($user['ticket'] as $ticket) {
-                        $money_payment += $ticket['totalPrice'];
+                    if ($user) {
+                        $money_payment = 0;
+                        foreach ($user['ticket'] as $userTicket) {
+                            $money_payment += $userTicket['totalPrice'];
+                        }
+                        if ($money_payment < 4000000) {
+                            $point = ($ticket['totalPrice']) * 5 / 100;
+                        } else {
+                            $point = ($ticket['totalPrice']) * 10 / 100;
+                        }
+                        if ($request->point == null) {
+                            $user->point += $point;
+                        } else {
+                            $user->point -= $request->point;
+                        }
+                        $user->save();
                     }
-                    if ($money_payment < 4000000) {
-                        $point = ($ticket['totalPrice']) * 5 / 100;
-                    } else {
-                        $point = ($ticket['totalPrice']) * 10 / 100;
-                    }
-                    if ($request->point == null) {
-                        $user->point += $point;
-                    } else {
-                        $user->point -= $request->point;
-                    }
-                    $user->save();
                 }
                 $ticket->hasPaid = true;
                 $ticket->save();
 
                 if ($request->type == 'ticket') {
-                    return redirect('admin/buyTicket')->with('success', 'thanh toán thành công!');
+                    $ticketPdfGenerator->generate($ticket);
+
+                    return view('admin.buyTicket.payment_success', [
+                        'ticket' => $ticket,
+                        'downloadUrl' => url('admin/buyTicket/ticketPdf/' . $ticket->id),
+                    ]);
                 } else {
                     return redirect('admin/buyCombo')->with('success', 'thanh toán thành công!');
                 }
             default:
                 Ticket::where('code', $request->vnp_TxnRef)->delete();
+                if ($request->type == 'combo') {
+                    return redirect('admin/buyCombo')->with('fail', 'thanh toán thất bại!');
+                }
                 return redirect('admin/buyTicket')->with('fail', 'thanh toán thất bại!');
         }
     }
@@ -249,6 +286,17 @@ class StaffController extends Controller
         $ticket->save();
 
         return response('', 200);
+    }
+
+    public function downloadTicketPdf(Ticket $ticket, TicketPdfGenerator $ticketPdfGenerator)
+    {
+        if (Auth::user() && Auth::user()->hasRole('staff') && $ticket->schedule && (int) $ticket->schedule->room->theater_id !== (int) Auth::user()->theater_id) {
+            abort(403);
+        }
+
+        $pdfPath = $ticketPdfGenerator->generate($ticket);
+
+        return response()->download($pdfPath, 'ticket_' . $ticket->code . '.pdf');
     }
 
     public function scanTicket()
@@ -319,8 +367,17 @@ class StaffController extends Controller
 
     public function buyCombo(Request $request)
     {
-        $combos = Combo::where('status', 1)->get();
-        $foods = Food::where('status', 1)->get();
+        $combos = Combo::where('status', 1);
+        $foods = Food::where('status', 1);
+
+        if (!empty(Auth::user()->theater_id)) {
+            $combos->where('theater_id', Auth::user()->theater_id);
+            $foods->where('theater_id', Auth::user()->theater_id);
+        }
+
+        $combos = $combos->with('foods')->get();
+        $foods = $foods->get();
+
         return view('admin.buyCombo.buyCombo', [
             'combos' => $combos,
             'foods' => $foods,
@@ -329,6 +386,30 @@ class StaffController extends Controller
 
     public function createTicketCombo(Request $request)
     {
+        $selectedCombos = [];
+        $selectedFoods = [];
+        $theaterId = Auth::user()->theater_id;
+
+        if ($request->ticketCombos) {
+            foreach ($request->ticketCombos as $ticketCombo) {
+                $combo = Combo::with('foods')->find($ticketCombo[0]);
+                if (!$combo || (!empty($theaterId) && (int) $combo->theater_id !== (int) $theaterId)) {
+                    return response('combo not allowed for this theater', 403);
+                }
+                $selectedCombos[] = [$combo, $ticketCombo[1]];
+            }
+        }
+
+        if ($request->ticketFoods) {
+            foreach ($request->ticketFoods as $ticketFood) {
+                $food = Food::find($ticketFood[0]);
+                if (!$food || (!empty($theaterId) && (int) $food->theater_id !== (int) $theaterId)) {
+                    return response('food not allowed for this theater', 403);
+                }
+                $selectedFoods[] = [$food, $ticketFood[1]];
+            }
+        }
+
         $ticket = new Ticket([
             'schedule_id' => null,
             'user_id' => null,
@@ -338,9 +419,9 @@ class StaffController extends Controller
             'code' => rand(10000000, 9999999999)
         ]);
         $ticket->save();
-        if ($request->ticketCombos) {
-            foreach ($request->ticketCombos as $ticketCombo) {
-                $combo = Combo::find($ticketCombo[0]);
+
+        if ($selectedCombos) {
+            foreach ($selectedCombos as [$combo, $quantity]) {
                 $details = '';
                 foreach ($combo->foods as $food) {
                     $details .= $food->pivot->quantity . ' ' . $food->name . ' + ';
@@ -350,7 +431,7 @@ class StaffController extends Controller
                     'comboName' => $combo->name,
                     'comboPrice' => $combo->price,
                     'comboDetails' => $details,
-                    'quantity' => $ticketCombo[1],
+                    'quantity' => $quantity,
                     'ticket_id' => $ticket->id
                 ]);
 
@@ -358,13 +439,13 @@ class StaffController extends Controller
                 unset($newTkCb);
             }
         }
-        if ($request->ticketFoods) {
-            foreach ($request->ticketFoods as $ticketFood) {
-                $food = Food::find($ticketFood[0]);
+
+        if ($selectedFoods) {
+            foreach ($selectedFoods as [$food, $quantity]) {
                 $newTkF = new TicketFood([
                     'foodName' => $food->name,
                     'foodPrice' => $food->price,
-                    'quantity' => $ticketFood[1],
+                    'quantity' => $quantity,
                     'ticket_id' => $ticket->id,
                 ]);
 

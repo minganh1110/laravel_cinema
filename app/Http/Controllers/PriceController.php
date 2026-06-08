@@ -5,181 +5,152 @@ namespace App\Http\Controllers;
 use App\Models\Price;
 use App\Models\RoomType;
 use App\Models\SeatType;
+use App\Models\Theater;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PriceController extends Controller
 {
-    private $hssv2345t17;
-    private $hssv2345s17;
-    private $nl2345t17;
-    private $nl2345s17;
-    private $nctte2345t17;
-    private $nctte2345s17;
-    private $vtt2345t17;
-    private $vtt2345s17;
-    private $hssv67cnt17;
-    private $hssv67cns17;
-    private $nl67cnt17;
-    private $nl67cns17;
-    private $nctte67cnt17;
-    private $nctte67cns17;
-    private $vtt67cnt17;
-    private $vtt67cns17;
-
-    public function __construct()
+    private function priceMap(): array
     {
-        $this->hssv2345t17 = Price::where('day', 'Monday, Tuesday, Wednesday, Thursday')
-            ->where('generation', 'hssv')
-            ->where('after', '08:00')->get()->first();
-        $this->hssv2345s17 = Price::where('day', 'Monday, Tuesday, Wednesday, Thursday')
-            ->where('generation', 'hssv')
-            ->where('after', '17:00')->get()->first();
-
-        $this->nl2345t17 = Price::where('day', 'Monday, Tuesday, Wednesday, Thursday')
-            ->where('generation', 'nl')
-            ->where('after', '08:00')->get()->first();
-        $this->nl2345s17 = Price::where('day', 'Monday, Tuesday, Wednesday, Thursday')
-            ->where('generation', 'nl')
-            ->where('after', '17:00')->get()->first();
-
-        $this->nctte2345t17 = Price::where('day', 'Monday, Tuesday, Wednesday, Thursday')
-            ->where('generation', 'nctte')
-            ->where('after', '08:00')->get()->first();
-        $this->nctte2345s17 = Price::where('day', 'Monday, Tuesday, Wednesday, Thursday')
-            ->where('generation', 'nctte')
-            ->where('after', '17:00')->get()->first();
-
-        $this->vtt2345t17 = Price::where('day', 'Monday, Tuesday, Wednesday, Thursday')
-            ->where('generation', 'vtt')
-            ->where('after', '08:00')->get()->first();
-        $this->vtt2345s17 = Price::where('day', 'Monday, Tuesday, Wednesday, Thursday')
-            ->where('generation', 'vtt')
-            ->where('after', '17:00')->get()->first();
-
-        $this->hssv67cnt17 = Price::where('day', 'Friday, Saturday, Sunday')
-            ->where('generation', 'hssv')
-            ->where('after', '08:00')->get()->first();
-        $this->hssv67cns17 = Price::where('day', 'Friday, Saturday, Sunday')
-            ->where('generation', 'hssv')
-            ->where('after', '17:00')->get()->first();
-
-        $this->nl67cnt17 = Price::where('day', 'Friday, Saturday, Sunday')
-            ->where('generation', 'nl')
-            ->where('after', '08:00')->get()->first();
-        $this->nl67cns17 = Price::where('day', 'Friday, Saturday, Sunday')
-            ->where('generation', 'nl')
-            ->where('after', '17:00')->get()->first();
-
-        $this->nctte67cnt17 = Price::where('day', 'Friday, Saturday, Sunday')
-            ->where('generation', 'nctte')
-            ->where('after', '08:00')->get()->first();
-        $this->nctte67cns17 = Price::where('day', 'Friday, Saturday, Sunday')
-            ->where('generation', 'nctte')
-            ->where('after', '17:00')->get()->first();
-
-        $this->vtt67cnt17 = Price::where('day', 'Friday, Saturday, Sunday')
-            ->where('generation', 'vtt')
-            ->where('after', '08:00')->get()->first();
-        $this->vtt67cns17 = Price::where('day', 'Friday, Saturday, Sunday')
-            ->where('generation', 'vtt')
-            ->where('after', '17:00')->get()->first();
+        return [
+            'hssv2345t17' => ['day' => 'Monday, Tuesday, Wednesday, Thursday', 'generation' => 'hssv', 'after' => '08:00'],
+            'hssv2345s17' => ['day' => 'Monday, Tuesday, Wednesday, Thursday', 'generation' => 'hssv', 'after' => '17:00'],
+            'nl2345t17' => ['day' => 'Monday, Tuesday, Wednesday, Thursday', 'generation' => 'nl', 'after' => '08:00'],
+            'nl2345s17' => ['day' => 'Monday, Tuesday, Wednesday, Thursday', 'generation' => 'nl', 'after' => '17:00'],
+            'nctte2345t17' => ['day' => 'Monday, Tuesday, Wednesday, Thursday', 'generation' => 'nctte', 'after' => '08:00'],
+            'nctte2345s17' => ['day' => 'Monday, Tuesday, Wednesday, Thursday', 'generation' => 'nctte', 'after' => '17:00'],
+            'vtt2345t17' => ['day' => 'Monday, Tuesday, Wednesday, Thursday', 'generation' => 'vtt', 'after' => '08:00'],
+            'vtt2345s17' => ['day' => 'Monday, Tuesday, Wednesday, Thursday', 'generation' => 'vtt', 'after' => '17:00'],
+            'hssv67cnt17' => ['day' => 'Friday, Saturday, Sunday', 'generation' => 'hssv', 'after' => '08:00'],
+            'hssv67cns17' => ['day' => 'Friday, Saturday, Sunday', 'generation' => 'hssv', 'after' => '17:00'],
+            'nl67cnt17' => ['day' => 'Friday, Saturday, Sunday', 'generation' => 'nl', 'after' => '08:00'],
+            'nl67cns17' => ['day' => 'Friday, Saturday, Sunday', 'generation' => 'nl', 'after' => '17:00'],
+            'nctte67cnt17' => ['day' => 'Friday, Saturday, Sunday', 'generation' => 'nctte', 'after' => '08:00'],
+            'nctte67cns17' => ['day' => 'Friday, Saturday, Sunday', 'generation' => 'nctte', 'after' => '17:00'],
+            'vtt67cnt17' => ['day' => 'Friday, Saturday, Sunday', 'generation' => 'vtt', 'after' => '08:00'],
+            'vtt67cns17' => ['day' => 'Friday, Saturday, Sunday', 'generation' => 'vtt', 'after' => '17:00'],
+        ];
     }
 
-    public function price()
+    private function theaterQuery()
     {
+        $query = Theater::orderBy('id', 'ASC');
+        if (Auth::check() && Auth::user()->hasRole('staff') && !empty(Auth::user()->theater_id)) {
+            $query->where('id', Auth::user()->theater_id);
+        }
+        return $query;
+    }
+
+    public function price(Request $request)
+    {
+        $theaters = $this->theaterQuery()->get();
+        $selectedTheaterId = (int) ($request->theater_id ?: ($theaters->first()->id ?? 0));
+
         $roomTypes = RoomType::where('name', '!=', '2D')->get();
         $seatType = SeatType::where('name', '!=', 'standard')->get();
 
-        return view('admin.prices.list', [
+        $roomTypeSurcharges = DB::table('theater_roomtype_surcharges')
+            ->where('theater_id', $selectedTheaterId)
+            ->pluck('surcharge', 'roomtype_id');
+        foreach ($roomTypes as $rt) {
+            if (isset($roomTypeSurcharges[$rt->id])) {
+                $rt->surcharge = $roomTypeSurcharges[$rt->id];
+            }
+        }
+
+        $seatTypeSurcharges = DB::table('theater_seattype_surcharges')
+            ->where('theater_id', $selectedTheaterId)
+            ->pluck('surcharge', 'seattype_id');
+        foreach ($seatType as $st) {
+            if (isset($seatTypeSurcharges[$st->id])) {
+                $st->surcharge = $seatTypeSurcharges[$st->id];
+            }
+        }
+
+        $priceValues = [];
+        foreach ($this->priceMap() as $key => $condition) {
+            $theaterPrice = Price::where('theater_id', $selectedTheaterId)
+                ->where('day', $condition['day'])
+                ->where('generation', $condition['generation'])
+                ->where('after', $condition['after'])
+                ->first();
+
+            if ($theaterPrice) {
+                $priceValues[$key] = $theaterPrice->price;
+                continue;
+            }
+
+            $globalPrice = Price::whereNull('theater_id')
+                ->where('day', $condition['day'])
+                ->where('generation', $condition['generation'])
+                ->where('after', $condition['after'])
+                ->first();
+
+            $priceValues[$key] = $globalPrice ? $globalPrice->price : 0;
+        }
+
+        return view('admin.prices.list', array_merge([
+            'theaters' => $theaters,
+            'selectedTheaterId' => $selectedTheaterId,
             'roomTypes' => $roomTypes,
             'seatTypes' => $seatType,
-            'hssv2345t17' => $this->hssv2345t17->price,
-            'hssv2345s17' => $this->hssv2345s17->price,
-            'nl2345t17' => $this->nl2345t17->price,
-            'nl2345s17' => $this->nl2345s17->price,
-            'nctte2345t17' => $this->nctte2345t17->price,
-            'nctte2345s17' => $this->nctte2345s17->price,
-            'vtt2345t17' => $this->vtt2345t17->price,
-            'vtt2345s17' => $this->vtt2345s17->price,
-            'hssv67cnt17' => $this->hssv67cnt17->price,
-            'hssv67cns17' => $this->hssv67cns17->price,
-            'nl67cnt17' => $this->nl67cnt17->price,
-            'nl67cns17' => $this->nl67cns17->price,
-            'nctte67cnt17' => $this->nctte67cnt17->price,
-            'nctte67cns17' => $this->nctte67cns17->price,
-            'vtt67cnt17' => $this->vtt67cnt17->price,
-            'vtt67cns17' => $this->vtt67cns17->price,
-        ]);
+        ], $priceValues));
     }
 
     public function edit(Request $request)
     {
-        $this->hssv2345t17->price = $request->hssv2345t17;
-        $this->hssv2345t17->save();
+        $theaters = $this->theaterQuery()->get();
+        $selectedTheaterId = (int) $request->theater_id;
+        if (!$theaters->contains('id', $selectedTheaterId)) {
+            return redirect('admin/prices')->with('warning', 'Rạp không hợp lệ!');
+        }
 
-        $this->hssv2345s17->price = $request->hssv2345s17;
-        $this->hssv2345s17->save();
-
-        $this->nl2345t17->price = $request->nl2345t17;
-        $this->nl2345t17->save();
-
-        $this->nl2345s17->price = $request->nl2345s17;
-        $this->nl2345s17->save();
-
-        $this->nctte2345t17->price = $request->nctte2345t17;
-        $this->nctte2345t17->save();
-
-        $this->nctte2345s17->price = $request->nctte2345s17;
-        $this->nctte2345s17->save();
-
-        $this->vtt2345t17->price = $request->vtt2345t17;
-        $this->vtt2345t17->save();
-
-        $this->vtt2345s17->price = $request->vtt2345s17;
-        $this->vtt2345s17->save();
-
-        $this->hssv67cnt17->price = $request->hssv67cnt17;
-        $this->hssv67cnt17->save();
-
-        $this->hssv67cns17->price = $request->hssv67cns17;
-        $this->hssv67cns17->save();
-
-        $this->nl67cnt17->price = $request->nl67cnt17;
-        $this->nl67cnt17->save();
-
-        $this->nl67cns17->price = $request->nl67cns17;
-        $this->nl67cns17->save();
-
-        $this->nctte67cnt17->price = $request->nctte67cnt17;
-        $this->nctte67cnt17->save();
-
-        $this->nctte67cns17->price = $request->nctte67cns17;
-        $this->nctte67cns17->save();
-
-        $this->vtt67cnt17->price = $request->vtt67cnt17;
-        $this->vtt67cnt17->save();
-
-        $this->vtt67cns17->price = $request->vtt67cns17;
-        $this->vtt67cns17->save();
+        foreach ($this->priceMap() as $key => $condition) {
+            Price::updateOrCreate(
+                [
+                    'theater_id' => $selectedTheaterId,
+                    'day' => $condition['day'],
+                    'generation' => $condition['generation'],
+                    'after' => $condition['after'],
+                ],
+                [
+                    'price' => (int) $request->$key,
+                ]
+            );
+        }
 
         $roomTypes = RoomType::all();
-
         foreach ($roomTypes as $roomType) {
-            $rt = RoomType::find($roomType->id);
-            $rt->surcharge = $request[$roomType->name];
-            $rt->save();
-            unset($rt);
+            DB::table('theater_roomtype_surcharges')->updateOrInsert(
+                [
+                    'theater_id' => $selectedTheaterId,
+                    'roomtype_id' => $roomType->id,
+                ],
+                [
+                    'surcharge' => (int) ($request[$roomType->name] ?? 0),
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
         }
 
         $seatTypes = SeatType::all();
-
         foreach ($seatTypes as $seatType) {
-            $st = SeatType::find($seatType->id);
-            $st->surcharge = $request[$seatType->name];
-            $st->save();
-            unset($st);
+            DB::table('theater_seattype_surcharges')->updateOrInsert(
+                [
+                    'theater_id' => $selectedTheaterId,
+                    'seattype_id' => $seatType->id,
+                ],
+                [
+                    'surcharge' => (int) ($request[$seatType->name] ?? 0),
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
         }
 
-        return redirect('admin/prices')->with('success', 'Saved!');
+        return redirect('admin/prices?theater_id=' . $selectedTheaterId)->with('success', 'Saved!');
     }
 }

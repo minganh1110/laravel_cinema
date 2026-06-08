@@ -7,6 +7,19 @@
                     <div class="card mb-4">
                         <div class="card-header pb-0">
                             <h6>Combo</h6>
+                            @if(!empty($showTheaterFilter))
+                                <form method="GET" action="/admin/combo" class="mt-3" style="max-width: 320px;">
+                                    <label class="form-label">@lang('lang.theater')</label>
+                                    <select class="form-control" name="theater_id" onchange="this.form.submit()">
+                                        <option value="">Tất cả rạp</option>
+                                        @foreach($theaters as $theater)
+                                            <option value="{{ $theater->id }}" @if((int)($selectedTheaterId ?? 0) === (int)$theater->id) selected @endif>
+                                                {{ $theater->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </form>
+                            @endif
                         </div>
                         <div class="card-body px-0 pt-0 pb-2">
                             <div class="table-responsive p-0">
@@ -19,6 +32,7 @@
                                     <thead>
                                     <tr>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.name')</th>
+                                        <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.theater')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.image')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">Chi tiết</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.price')</th>
@@ -32,6 +46,9 @@
                                         <tr>
                                             <td class="align-middle text-center">
                                                 <h6 class="mb-0 text-sm ">{{ $combo->name }}</h6>
+                                            </td>
+                                            <td class="align-middle text-center">
+                                                <span class="text-secondary font-weight-bold">{{ $combo->theater->name ?? 'N/A' }}</span>
                                             </td>
                                             <td class="align-middle text-center">
                                                 @if(strstr($combo->image,"https") == "")
@@ -71,7 +88,7 @@
                                                 @include('admin.combo.edit')
                                             </td>
                                             <td class="align-middle">
-                                                <a onclick="deleteCombo({{$combo->id}})"
+                                                <a onclick="deleteCombo(this, {{$combo->id}})"
                                                    class="text-secondary font-weight-bold text-xs delete_combo">
                                                     <i class="fa-solid fa-trash-can fa-lg"></i>
                                                 </a>
@@ -83,9 +100,9 @@
 
                                 </table>
                             </div>
-                            {{--                            <div class="d-flex justify-content-center mt-3">--}}
-                            {{--                                {!! $combo->links() !!}--}}
-                            {{--                            </div>--}}
+                            <div class="d-flex justify-content-center mt-3">
+                                {!! $combos->links() !!}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -99,27 +116,32 @@
 @section('scripts')
     <script>
         $(document).ready(function () {
-            deleteCombo = (id) => {
+            deleteCombo = (el, id) => {
                 $.ajaxSetup({
                     headers: {
                         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                     }
                 });
                 if (confirm("Are you sure you want to remove it?") === true) {
+                    const row = $(el).closest('tr');
                     $.ajax({
-                        url: 'admin/combo/delete/' + id,
+                        url: '/admin/combo/delete/' + id,
                         type: 'DELETE',
-                        statusCode: {
-                            200: function (data) {
-                                console.log(trObj);
-                                $('.delete_combo').parents("tr").remove();
-                            },
-                            400: (data) => {
+                        dataType: 'json',
+                        success: function (data) {
+                            if (data.success) {
+                                if (row && row.length) {
+                                    row.remove();
+                                }
+                            } else if (data.error) {
                                 alert(data.error);
                             }
+                        },
+                        error: function (xhr) {
+                            const res = xhr.responseJSON;
+                            alert((res && res.error) ? res.error : 'Xoa combo that bai');
                         }
-                    })
-                    ;
+                    });
                 }
             }
 

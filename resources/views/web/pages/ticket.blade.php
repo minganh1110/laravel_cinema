@@ -150,7 +150,7 @@
                                                                 <div class="d-inline-block me-2"
                                                                     style="width: 24px; height: 24px; background-color: {{ $seatType->color }}">
                                                                 </div>
-                                                                {{ number_format($seatType->surcharge + $price + $room->roomType->surcharge, 0, ',', '.') }}
+                                                                {{ number_format($seatType->surcharge + $price + $roomSurcharge, 0, ',', '.') }}
                                                                 đ
                                                             </div>
                                                         </li>
@@ -224,8 +224,10 @@
                                                                         <div class="seat d-inline-block mx-1 align-middle py-1 px-0 seat_enable"
                                                                             id="Seat_{{ $seat->row . $seat->col }}"
                                                                             choice="0"
+                                                                            data-seat-type="{{ mb_strtolower($seat->seatType->name) }}"
+                                                                            data-seat-price="{{ $seat->seatType->surcharge + $roomSurcharge + $price }}"
                                                                             style="background-color: {{ $seat->seatType->color }}; cursor: pointer; width: 30px; height: 30px; line-height: 22px; font-size: 10px; margin: 2px 0;"
-                                                                            onclick="seatChoice('{{ $seat->row }}', {{ $seat->col }},{{ $seat->seatType->surcharge + $room->roomType->surcharge + $price }})">
+                                                                            onclick="seatChoice('{{ $seat->row }}', {{ $seat->col }},{{ $seat->seatType->surcharge + $roomSurcharge + $price }})">
                                                                             {{ $seat->row . $seat->col }}
                                                                         </div>
                                                                     @else
@@ -383,6 +385,17 @@
                             <h4 class="mt-4">@lang('lang.payment')</h4>
 
                             <div class="bg-dark-subtle p-5">
+                                <div class="row mb-4">
+                                    <div class="col-12 col-md-6">
+                                        <label for="point" class="form-label fw-semibold">Dùng điểm thưởng</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">Điểm hiện có: {{ number_format(Auth::user()->point, 0, ',', '.') }}</span>
+                                            <input type="number" min="0" step="1000" id="point" class="form-control"
+                                                placeholder="Nhập điểm muốn dùng">
+                                        </div>
+                                        <small class="text-muted">Tối đa 90% tổng hóa đơn và không vượt quá điểm hiện có.</small>
+                                    </div>
+                                </div>
                                 <div class="row row-cols-1">
                                     <div class="col container">
                                         <div class="form-check pe-4" id="bankCode">
@@ -404,6 +417,14 @@
                                                 class="fw-semibold btn btn-light btn-outline-primary h3 p-3 my-2 w-100 text-start text-dark">
                                                 Thanh toán qua thẻ ATM/Tài khoản nội địa
                                             </label>
+                                            <div class="small text-muted mb-3">
+                                                <div>Thong tin test sandbox VNPAY:</div>
+                                                <div>Ngan hang: NCB</div>
+                                                <div>So the: 9704198526191432198</div>
+                                                <div>Ten chu the: NGUYEN VAN A</div>
+                                                <div>Ngay phat hanh: 07/15</div>
+                                                <div>OTP: 123456</div>
+                                            </div>
 
                                             <input id="bankCode3" class="btn-check" type="radio" name="bankCode"
                                                 value="INTCARD" aria-label="">
@@ -417,6 +438,7 @@
                                         <input type="hidden" id="timePayment" name="time" value="">
                                         <input type="hidden" id="ticket_id" name="ticket_id" value="">
                                         <input type="hidden" id="hasDiscount" name="hasDiscount" value="false">
+                                        <input type="hidden" id="pointHidden" name="point" value="0">
                                     </div>
                                 </div>
                             </div>
@@ -454,6 +476,31 @@
             };
             let $sum = 0;
             let $holdState = false;
+            const userPoint = {{ (int) Auth::user()->point }};
+            let discountPercent = 0;
+            let pointUsed = 0;
+
+            recalcPaymentTotal = () => {
+                let total = $sum;
+                if (discountPercent > 0) {
+                    total = (total * (100 - discountPercent)) / 100;
+                }
+
+                const maxPointByTotal = Math.floor((total * 90 / 100) / 1000) * 1000;
+                const maxUsablePoint = Math.max(0, Math.min(userPoint, maxPointByTotal));
+                if (pointUsed > maxUsablePoint) {
+                    pointUsed = maxUsablePoint;
+                    $('#point').val(pointUsed);
+                }
+
+                total -= pointUsed;
+                if (total < 0) total = 0;
+
+                $('#ticketSeat_totalPrice').text(Math.round(total).toLocaleString('vi-VN'));
+                $('#amount').val(Math.round(total));
+                $('#pointHidden').val(pointUsed);
+                $('#point').attr('max', maxUsablePoint);
+            }
 
             startTimer = (duration, display, countdown) => {
                 var timer = duration,
@@ -487,30 +534,81 @@
                     }
                 }, 1000);
             }
+            isCoupleSeatType = (seatType) => {
+                const val = (seatType || '').toString().toLowerCase();
+                return val.includes('couple') || val.includes('doi') || val.includes('cap');
+            }
 
-            seatChoice = (row, col, price) => {
-                console.log($i);
+            findPairSeat = (row, col, seatType) => {
+                const rightSeat = $('#Seats').find('#Seat_' + row + (col + 1));
+                if (rightSeat.length && parseInt(rightSeat.attr('choice')) === 0 &&
+                    (rightSeat.attr('data-seat-type') || '').toLowerCase() === seatType) {
+                    return { col: col + 1, price: parseInt(rightSeat.attr('data-seat-price')) || 0 };
+                }
+
+                const leftSeat = $('#Seats').find('#Seat_' + row + (col - 1));
+                if (leftSeat.length && parseInt(leftSeat.attr('choice')) === 0 &&
+                    (leftSeat.attr('data-seat-type') || '').toLowerCase() === seatType) {
+                    return { col: col - 1, price: parseInt(leftSeat.attr('data-seat-price')) || 0 };
+                }
+                return null;
+            }
+
+            findSelectedPairSeat = (row, col, seatType) => {
+                const rightSeat = $('#Seats').find('#Seat_' + row + (col + 1));
+                if (rightSeat.length && parseInt(rightSeat.attr('choice')) === 1 &&
+                    (rightSeat.attr('data-seat-type') || '').toLowerCase() === seatType) {
+                    return { col: col + 1, price: parseInt(rightSeat.attr('data-seat-price')) || 0 };
+                }
+
+                const leftSeat = $('#Seats').find('#Seat_' + row + (col - 1));
+                if (leftSeat.length && parseInt(leftSeat.attr('choice')) === 1 &&
+                    (leftSeat.attr('data-seat-type') || '').toLowerCase() === seatType) {
+                    return { col: col - 1, price: parseInt(leftSeat.attr('data-seat-price')) || 0 };
+                }
+                return null;
+            }
+
+            seatChoice = (row, col, price, internalSelect = false) => {
                 var $seatCurrent = $('#Seats').find('#Seat_' + row + col);
                 var choice = parseInt($seatCurrent.attr('choice'));
+                const seatType = ($seatCurrent.attr('data-seat-type') || '').toLowerCase();
+                const isCouple = isCoupleSeatType(seatType);
+
                 if (choice === 1) {
                     $i--;
                     $seatCurrent.replaceWith($arrSeatHtml[row + col]);
                     $(`#ticketSeat_${row + col}`).remove();
                     $sum -= price;
-                    $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
+                    recalcPaymentTotal();
                     delete $ticket_seats[row + col];
+
+                    if (isCouple && !internalSelect) {
+                        const selectedPair = findSelectedPairSeat(row, col, seatType);
+                        if (selectedPair) {
+                            seatChoice(row, selectedPair.col, selectedPair.price, true);
+                        }
+                    }
                 } else {
-                    $i++;
-                    // Gới hạn chọn ghế
-                    if ($i > 8) {
-                        $i--;
-                        alert('chọn tối đa 8 ghế');
+                    let pairSeat = null;
+                    if (isCouple && !internalSelect) {
+                        pairSeat = findPairSeat(row, col, seatType);
+                        if (!pairSeat) {
+                            alert('Ghe cap doi phai chon theo cap lien ke.');
+                            return;
+                        }
+                    }
+
+                    const seatsNeed = (isCouple && !internalSelect) ? 2 : 1;
+                    if (($i + seatsNeed) > 8) {
+                        alert('Chon toi da 8 ghe');
                         return;
                     }
 
+                    $i++;
                     $arrSeatHtml[row + col] = $seatCurrent.clone();
                     $seatCurrent.replaceWith(`<div class="seat d-inline-block mx-1 align-middle py-1 px-0 seat_enable"
-                        id="Seat_${row + col}" choice="1" onclick="seatChoice('${row}', ${col}, ${price})"
+                        id="Seat_${row + col}" choice="1" data-seat-type="${seatType}" data-seat-price="${price}" onclick="seatChoice('${row}', ${col}, ${price})"
                         style="background-color: #dc3545; cursor: pointer; width: 30px; height: 30px; line-height: 22px; font-size: 10px;
                         margin: 2px 0;"><i class="fa-solid text-light fa-check"></i>
                         </div>`)
@@ -518,13 +616,13 @@
                     $('#ticket_seats').append(`<p id="ticketSeat_${row + col}">${row + col}, </p>`);
                     $ticket_seats[row + col] = [row, col, price];
                     $sum += price;
-                    $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
+                    recalcPaymentTotal();
 
+                    if (isCouple && !internalSelect && pairSeat) {
+                        seatChoice(row, pairSeat.col, pairSeat.price, true);
+                    }
                 }
             }
-
-
-
             checkSeats = () => {
                 $seats = $('#Seats').find('.seat');
                 for (let i = 0; i < $seats.length; i++) {
@@ -643,9 +741,8 @@
                 // Add 'active' class to the corresponding nav-link
                 $('a[href="#Payment"]').addClass('active text-warning').removeClass(
                     'disabled text-secondary');
-                $('#amount').val($sum);
+                recalcPaymentTotal();
                 $('#ticket_id').val($ticket_id);
-                $('#point').attr('max', $sum * 90 / 100);
                 $check = jQuery.isEmptyObject($ticket_combos);
                 if (!$check) {
                     $.ajaxSetup({
@@ -688,7 +785,7 @@
                     $(`#ticketCombo_${id}`).replaceWith(
                         `<p id="ticketCombo_${id}">${comboName} x ${parseInt($inputCombo.val())}</p>`);
                 $sum += price;
-                $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
+                recalcPaymentTotal();
                 $ticket_combos[id] = [id, parseInt($inputCombo.val())];
                 if ($inputCombo.val() === '4') {
                     $inputCombo.parent().find('.plus_combo').addClass('disabled');
@@ -714,7 +811,7 @@
                         `<p id="ticketCombo_${id}">${comboName} x ${parseInt($inputCombo.val())}</p>`);
                 }
                 $sum -= price;
-                $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
+                recalcPaymentTotal();
                 if (parseInt($inputCombo.val()) === 0) {
                     delete $ticket_combos[id];
                 } else {
@@ -739,6 +836,7 @@
                     data: {
                         'ticket_id': $ticket_id,
                         'totalPrice': $('#amount').val(),
+                        'point': $('#pointHidden').val(),
                     },
                     statusCode: {
                         200: () => {
@@ -839,10 +937,8 @@
                             $html =
                                 `<td id="disCancel"><button type="button" id="disCancelBtn" class="btn btn-danger">Hủy áp dụng</button></td>`;
                             $('#disList').append($html);
-                            $sum_discount = ($sum * (100 - data.percent)) / 100;
-                            $('#ticketSeat_totalPrice').text($sum_discount.toLocaleString(
-                                'vi-VN'));
-                            $('#amount').val($sum_discount);
+                            discountPercent = parseInt(data.percent) || 0;
+                            recalcPaymentTotal();
                             $('#hasDiscount').val(data.discount_id);
                         }
                         if (data['error']) {
@@ -860,10 +956,20 @@
                 $('#disPercent').text('');
                 $('#disStatus').removeClass('text-danger').text('');
                 $('#disList').find('#disCancel').remove();
-                $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
-                $('#amount').val($sum);
+                discountPercent = 0;
+                recalcPaymentTotal();
                 $('#hasDiscount').val('false');
             })
+
+            $('#point').on('input', function() {
+                let value = parseInt($(this).val()) || 0;
+                if (value < 0) value = 0;
+                if (value > userPoint) value = userPoint;
+                value = Math.floor(value / 1000) * 1000;
+                pointUsed = value;
+                $(this).val(pointUsed);
+                recalcPaymentTotal();
+            });
 
             @foreach ($room->seats as $seat)
                 @if ($seat->status == 1)
@@ -882,3 +988,5 @@
         })
     </script>
 @endsection
+
+

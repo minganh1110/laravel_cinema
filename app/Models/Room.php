@@ -51,4 +51,14 @@ class Room extends Model
 
         return $this->schedules()->where('date', $date)->latest('endTime')->limit(1)->get();
     }
+
+    public function schedulesByDateAndMovie($date, $movieId)
+    {
+        return $this->schedules()
+            ->where('date', $date)
+            ->where('movie_id', $movieId)
+            ->where('status', 1)
+            ->orderBy('startTime')
+            ->get();
+    }
 }

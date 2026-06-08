@@ -36,12 +36,15 @@
                             </div>
                             {{-- a Theater schedule --}}
                             <div class="flex-grow-1 border-start border-5 border-white p-2 ps-4">
-                                @foreach($roomTypes as $roomType)
-                                    @if($roomType->schedulesByDateAndTheaterAndMovie(date('Y-m-d', strtotime('+ '.$i.' day', strtotime(today()))), $theater->id, $movie->id)->count() > 0)
+                                @foreach($theater->rooms as $room)
+                                    @php
+                                        $roomSchedules = $room->schedulesByDateAndMovie(date('Y-m-d', strtotime('+ '.$i.' day', strtotime(today()))), $movie->id);
+                                    @endphp
+                                    @if($roomSchedules->count() > 0)
                                         <div class="d-flex flex-column flex-nowrap overflow-auto mb-4">
-                                            <div class="fw-bold">{{ $roomType->name }}</div>
+                                            <div class="fw-bold">{{ $room->roomType->name }} - {{ $room->name }}</div>
                                             <div class="d-flex flex-wrap overflow-wrapper">
-                                                @foreach($roomType->schedulesByDateAndTheaterAndMovie(date('Y-m-d', strtotime('+ '.$i.' day', strtotime(today()))), $theater->id, $movie->id) as $schedule)
+                                                @foreach($roomSchedules as $schedule)
                                                     @if(date('Y-m-d') == $schedule->date)
                                                         @if(date('H:i', strtotime('+ 20 minutes', strtotime($schedule->startTime))) >= date('H:i'))
                                                             @if(Auth::check())
