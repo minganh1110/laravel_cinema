@@ -231,8 +231,8 @@ class WebController extends Controller
                 'price' => $seat[2],
                 'ticket_id' => $ticket->id,
             ]);
-            $seat = Seat::where('row', $seat[0])->where('col', $seat[1])->where('room_id', $ticket->schedule->room_id)->get()->first();
-            $ticketSeat->seatType = $seat->seatType->name;
+            $seatModel = Seat::where('row', $seat[0])->where('col', $seat[1])->where('room_id', $ticket->schedule->room_id)->get()->first();
+            $ticketSeat->seatType = $seatModel->seatType->name;
             $ticketSeat->save();
         }
         //  Trả về phản hồi JSON chứa ID của vé mới tạo.
@@ -687,8 +687,20 @@ class WebController extends Controller
     }
     public function ticket_apply_discount(Request $request)
     {
-        // Tìm mã giảm giá trong cơ sở dữ liệu
-        $discount = Discount::where('code', $request->discount)->where('status', 1)->get()->first();
+        $schedule = Schedule::with('room')->find($request->schedule_id);
+        if (!$schedule || !$schedule->room) {
+            return response()->json(['error' => 'Lịch chiếu không hợp lệ !']);
+        }
+
+        // Tìm mã giảm giá theo rạp của lịch chiếu.
+        $discount = Discount::where('code', $request->discount)
+            ->where(function ($query) use ($schedule) {
+                $query->where('theater_id', $schedule->room->theater_id)
+                    ->orWhereNull('theater_id');
+            })
+            ->where('status', 1)
+            ->orderByRaw('CASE WHEN theater_id IS NULL THEN 1 ELSE 0 END')
+            ->first();
         if ($discount) {
             // Kiểm tra xem mã giảm giá có tồn tại không (if ($discount)).
             // Nếu mã giảm giá tồn tại, kiểm tra số lượng mã giảm giá còn lại ($discount->quantity):

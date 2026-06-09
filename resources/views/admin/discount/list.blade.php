@@ -1,6 +1,6 @@
 @extends('admin.layout.index')
 @section('content')
-    @can('director')
+    @can('discount')
         <div class="container-fluid py-4">
             <div class="row">
                 <div class="col-12">
@@ -20,7 +20,25 @@
                                 {{ session('success') }}
                             </div>
                         @endif
+                        @if (session('warning'))
+                            <div class="alert alert-warning">
+                                {{ session('warning') }}
+                            </div>
+                        @endif
                         <div class="card-body px-0 pt-0 pb-2">
+                            @if(!empty($showTheaterFilter))
+                                <form action="admin/discount" method="get" class="px-4 pb-3">
+                                    <label class="form-label">@lang('lang.theater')</label>
+                                    <select class="form-control" name="theater_id" onchange="this.form.submit()" style="max-width: 380px;">
+                                        <option value="">Tất cả rạp</option>
+                                        @foreach($theaters as $theater)
+                                            <option value="{{ $theater->id }}" @if((int)($selectedTheaterId ?? 0) === (int)$theater->id) selected @endif>
+                                                {{ $theater->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </form>
+                            @endif
                             <div class="table-responsive p-0">
                                 <a style="float:right;padding-right:30px;" class="text-light">
                                     <button class=" btn bg-gradient-info float-right mb-3" data-bs-toggle="modal" data-bs-target="#discount">@lang('lang.create')
@@ -29,6 +47,7 @@
                                 <table class="table align-items-center mb-0 ">
                                     <thead>
                                     <tr>
+                                        <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.theater')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.name')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.code')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.percent')</th>
@@ -41,6 +60,9 @@
                                     <tbody>
                                     @foreach($discount as $value)
                                         <tr>
+                                            <td class="align-middle text-center">
+                                                <h6 class="mb-0 text-sm ">{{ $value->theater->name ?? 'Tất cả rạp' }}</h6>
+                                            </td>
                                             <td class="align-middle text-center">
                                                 <h6 class="mb-0 text-sm ">{!! $value['name'] !!}</h6>
                                             </td>

@@ -12,6 +12,24 @@
                         <div class="row">
                             <div class="col-md-12">
                                 <div class="form-group">
+                                    <label for="theater_{!! $value['id'] !!}" class="form-control-label">@lang('lang.theater')</label>
+                                    <select id="theater_{!! $value['id'] !!}" class="form-control" name="theater_id" @if(empty($showTheaterFilter)) disabled @endif>
+                                        @if(!empty($showTheaterFilter))
+                                            <option value="" @if(empty($value['theater_id'])) selected @endif>Tất cả rạp</option>
+                                        @endif
+                                        @foreach($theaters as $theater)
+                                            <option value="{{ $theater->id }}" @if((int)$value['theater_id'] === (int)$theater->id) selected @endif>
+                                                {{ $theater->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if(empty($showTheaterFilter) && !empty($currentTheaterId))
+                                        <input type="hidden" name="theater_id" value="{{ $currentTheaterId }}">
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="form-group">
                                     <label for="code" class="form-control-label">@lang('lang.name')</label>
                                     <input class="form-control" id="name" type="text" value="{!! $value['name'] !!}" name="name">
                                 </div>

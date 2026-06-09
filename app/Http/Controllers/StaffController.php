@@ -78,12 +78,22 @@ class StaffController extends Controller
             ->with('foods')
             ->get();
         $tickets = Ticket::where('schedule_id', $schedule_id)->get();
-        if (strtotime($schedule->startTime) < strtotime('17:00')) {
-            $priceRow = Price::resolvePrice('vtt', $schedule->date, '08:00', $schedule->room->theater_id);
-        } else {
-            $priceRow = Price::resolvePrice('vtt', $schedule->date, '17:00', $schedule->room->theater_id);
+        $priceAfter = strtotime($schedule->startTime) < strtotime('17:00') ? '08:00' : '17:00';
+        $ticketTypeLabels = [
+            'hssv' => 'Học sinh, Sinh viên',
+            'nl' => 'Người lớn',
+            'nctte' => 'Người già, Trẻ em',
+            'vtt' => 'Thành viên, Vé trực tuyến',
+        ];
+        $ticketTypePrices = [];
+        foreach ($ticketTypeLabels as $generation => $label) {
+            $priceRow = Price::resolvePrice($generation, $schedule->date, $priceAfter, $schedule->room->theater_id);
+            $ticketTypePrices[$generation] = [
+                'label' => $label,
+                'price' => $priceRow ? (int) $priceRow->price : 0,
+            ];
         }
-        $price = $priceRow ? $priceRow->price : 0;
+        $price = $ticketTypePrices['nl']['price'] ?? 0;
         $theaterId = $schedule->room->theater_id;
         $roomSurcharge = DB::table('theater_roomtype_surcharges')
             ->where('theater_id', $theaterId)
@@ -109,6 +119,7 @@ class StaffController extends Controller
             'seatTypes' => $seatTypes,
             'roomSurcharge' => $roomSurcharge,
             'price' => $price,
+            'ticketTypePrices' => $ticketTypePrices,
             'movie' => $movie,
             'tickets' => $tickets,
             'combos' => $combos,

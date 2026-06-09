@@ -102,6 +102,7 @@
                         <ul class="nav justify-content-around fw-bold">
                             <li class="nav-item">
                                 <a class="nav-link active text-warning"
+                                   data-ticket-step="1"
                                    href="#Seats"
                                    aria-controls="seat"
                                    aria-expanded="true"
@@ -109,15 +110,15 @@
                                    data-bs-target="#Seats">1. @lang('lang.choose_seat')</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link disabled text-secondary" href="#Combos">2. @lang('lang.choose_combo')</a>
+                                <a class="nav-link disabled text-secondary" data-ticket-step="2" href="#Combos">2. @lang('lang.choose_combo')</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link disabled text-secondary" href="#Payment">3. @lang('lang.payment')</a>
+                                <a class="nav-link disabled text-secondary" data-ticket-step="3" href="#Payment">3. @lang('lang.payment')</a>
                             </li>
                         </ul>
                         <div class="progress" role="progressbar" aria-label="Example 1px high" aria-valuenow="10" aria-valuemin="0"
                              aria-valuemax="30" style="height: 2px">
-                            <div class="progress-bar bg-warning" style="width: 34%"></div>
+                            <div id="ticketStepProgress" class="progress-bar bg-warning" style="width: 34%"></div>
                         </div>
                         {{--Process bar : end--}}
 
@@ -134,7 +135,55 @@
                                                 </div>
                                                 <div class="card-body px-0 pt-0 pb-2">
                                                     {{--Giá vé--}}
-                                                    <div class="d-flex container my-3 justify-content-center">
+                                                    <div class="container my-3">
+                                                        <div class="row g-3 align-items-stretch">
+                                                            <div class="col-12 col-xl-5">
+                                                                <div class="border rounded p-3 h-100">
+                                                                    <label for="activeTicketType" class="form-label fw-bold mb-2">Loại vé mặc định</label>
+                                                                    <select id="activeTicketType" class="form-control">
+                                                                        @foreach($ticketTypePrices as $generation => $ticketType)
+                                                                            <option value="{{ $generation }}" @if($generation === 'nl') selected @endif>
+                                                                                {{ $ticketType['label'] }} - {{ number_format($ticketType['price']) }} đ
+                                                                            </option>
+                                                                        @endforeach
+                                                                    </select>
+                                                                    <small class="text-muted d-block mt-2">Áp dụng cho ghế chọn mới. Có thể đổi từng ghế trong bảng bên dưới.</small>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-12 col-xl-7">
+                                                                <div class="border rounded p-3 h-100">
+                                                                    <div class="fw-bold mb-2">Phụ thu theo loại ghế</div>
+                                                                    <div class="d-flex flex-wrap gap-3">
+                                                                        @foreach($seatTypes as $seatType)
+                                                                            <div class="d-flex align-items-center">
+                                                                                <div class="d-inline-block me-2"
+                                                                                     style="width: 24px; height: 24px; background-color: {{ $seatType->color }}">
+                                                                                </div>
+                                                                                <span>{{ $seatType->name }}: +{{ number_format($seatType->surcharge + $roomSurcharge) }} đ</span>
+                                                                            </div>
+                                                                        @endforeach
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="table-responsive mt-3">
+                                                            <table class="table table-sm table-bordered align-middle mb-0">
+                                                                <thead class="table-light">
+                                                                <tr>
+                                                                    <th>Ghế</th>
+                                                                    <th>Loại vé</th>
+                                                                    <th class="text-end">Giá</th>
+                                                                </tr>
+                                                                </thead>
+                                                                <tbody id="selectedSeatTypes">
+                                                                <tr id="selectedSeatEmpty">
+                                                                    <td colspan="3" class="text-center text-muted">Chưa chọn ghế</td>
+                                                                </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                    <div class="d-none">
                                                         <ul class="list-group list-group-horizontal">
                                                             <li class="list-group-item border-0">
                                                                 <strong>@lang('lang.ticket_price'):</strong>
@@ -206,9 +255,9 @@
                                                                                      id="Seat_{{ $seat->row.$seat->col}}"
                                                                                      choice="0"
                                                                                      data-seat-type="{{ mb_strtolower($seat->seatType->name) }}"
-                                                                                     data-seat-price="{{ $seat->seatType->surcharge + $roomSurcharge + $price }}"
+                                                                                     data-seat-surcharge="{{ $seat->seatType->surcharge + $roomSurcharge }}"
                                                                                      style="background-color: {{ $seat->seatType->color }}; cursor: pointer; width: 30px; height: 30px; line-height: 22px; font-size: 10px; margin: 2px 0;"
-                                                                                     onclick="seatChoice('{{$seat->row}}', {{$seat->col}},{{$seat->seatType->surcharge + $roomSurcharge + $price}})">
+                                                                                     onclick="seatChoice('{{$seat->row}}', {{$seat->col}})">
                                                                                     {{$seat->row.$seat->col }}
                                                                                 </div>
                                                                             @else
@@ -403,7 +452,7 @@
                                             <div class="col">
                                                 <div class="bg-light p-4" id="bankCode">
                                                     <div class="form-check mb-3">
-                                                        <input id="bankCode1" class="btn-check" type="radio" name="bankCode" value="VNPAYQR"
+                                                        <input id="bankCode1" class="btn-check" type="radio" name="bankCode" value=""
                                                                aria-label="">
                                                         <label for="bankCode1"
                                                                class="custom-control-label btn btn-outline-primary fw-semibold fs-4 w-100 text-start
@@ -514,11 +563,90 @@
         let $ticket_id = -1;
         let $sum = 0;
         let $holdState = false;
+        const ticketTypePrices = @json($ticketTypePrices);
+        const defaultTicketType = 'nl';
 
         $(document).ready(() => {
+            setCheckoutStep = (step) => {
+                const progressWidth = {
+                    1: '34%',
+                    2: '67%',
+                    3: '100%'
+                };
+
+                $('[data-ticket-step]').each(function () {
+                    const currentStep = parseInt($(this).data('ticket-step'));
+                    $(this)
+                        .toggleClass('active text-warning', currentStep === step)
+                        .toggleClass('disabled text-secondary', currentStep !== step);
+                });
+
+                $('#ticketStepProgress').css('width', progressWidth[step] || progressWidth[1]);
+            }
+
             isCoupleSeatType = (seatType) => {
                 const val = (seatType || '').toString().toLowerCase();
                 return val.includes('couple') || val.includes('doi') || val.includes('cap');
+            }
+
+            getTicketTypeLabel = (ticketType) => {
+                return ticketTypePrices[ticketType] ? ticketTypePrices[ticketType].label : '';
+            }
+
+            getTicketTypeBasePrice = (ticketType) => {
+                return ticketTypePrices[ticketType] ? parseInt(ticketTypePrices[ticketType].price) || 0 : 0;
+            }
+
+            getActiveTicketType = () => {
+                return $('#activeTicketType').val() || defaultTicketType;
+            }
+
+            getSeatSurcharge = ($seat) => {
+                return parseInt($seat.attr('data-seat-surcharge')) || 0;
+            }
+
+            calcSeatPrice = ($seat, ticketType) => {
+                return getTicketTypeBasePrice(ticketType) + getSeatSurcharge($seat);
+            }
+
+            renderTicketTypeOptions = (selectedType) => {
+                return Object.keys(ticketTypePrices).map((ticketType) => {
+                    const selected = ticketType === selectedType ? 'selected' : '';
+                    const label = ticketTypePrices[ticketType].label;
+                    const price = (parseInt(ticketTypePrices[ticketType].price) || 0).toLocaleString('vi-VN');
+                    return `<option value="${ticketType}" ${selected}>${label} - ${price} đ</option>`;
+                }).join('');
+            }
+
+            syncSelectedSeatEmptyState = () => {
+                $('#selectedSeatEmpty').toggle(Object.keys($ticket_seats).length === 0);
+            }
+
+            renderSelectedSeatRow = (seatKey) => {
+                const seat = $ticket_seats[seatKey];
+                if (!seat) {
+                    return;
+                }
+
+                $(`#selectedSeatRow_${seatKey}`).remove();
+                $('#selectedSeatTypes').append(`<tr id="selectedSeatRow_${seatKey}">
+                    <td class="fw-bold">${seat[0]}${seat[1]}</td>
+                    <td>
+                        <select class="form-control form-control-sm ticket-type-select" data-seat-key="${seatKey}">
+                            ${renderTicketTypeOptions(seat[3])}
+                        </select>
+                    </td>
+                    <td class="text-end" id="selectedSeatPrice_${seatKey}">${seat[2].toLocaleString('vi-VN')} đ</td>
+                </tr>`);
+                syncSelectedSeatEmptyState();
+            }
+
+            recalcSeatTotal = () => {
+                $sum = Object.values($ticket_seats).reduce((total, seat) => total + (parseInt(seat[2]) || 0), 0);
+                Object.values($ticket_combos).forEach((combo) => {
+                    $sum += (parseInt(combo[2]) || 0) * (parseInt(combo[1]) || 0);
+                });
+                $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
             }
 
             findPairSeat = (row, col, seatType) => {
@@ -551,24 +679,26 @@
                 return null;
             }
 
-            seatChoice = (row, col, price, internalSelect = false) => {
+            seatChoice = (row, col, internalSelect = false) => {
                 var $seatCurrent = $('#Seats').find('#Seat_' + row + col);
                 var choice = parseInt($seatCurrent.attr('choice'));
                 const seatType = ($seatCurrent.attr('data-seat-type') || '').toLowerCase();
                 const isCouple = isCoupleSeatType(seatType);
+                const seatKey = row + col;
 
                 if (choice === 1) {
                     $i--;
                     $seatCurrent.replaceWith($arrSeatHtml[row + col]);
                     $(`#ticketSeat_${row + col}`).remove();
-                    $sum -= price;
-                    $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
+                    $(`#selectedSeatRow_${seatKey}`).remove();
                     delete $ticket_seats[row + col];
+                    syncSelectedSeatEmptyState();
+                    recalcSeatTotal();
 
                     if (isCouple && !internalSelect) {
                         const selectedPair = findSelectedPairSeat(row, col, seatType);
                         if (selectedPair) {
-                            seatChoice(row, selectedPair.col, selectedPair.price, true);
+                            seatChoice(row, selectedPair.col, true);
                         }
                     }
                 } else {
@@ -589,22 +719,42 @@
 
                     $i++;
                     $arrSeatHtml[row + col] = $seatCurrent.clone();
+                    const ticketType = getActiveTicketType();
+                    const price = calcSeatPrice($seatCurrent, ticketType);
+                    const seatSurcharge = getSeatSurcharge($seatCurrent);
                     $seatCurrent.replaceWith(`<div class="seat d-inline-block mx-1 align-middle py-1 px-0 seat_enable"
-                        id="Seat_${row + col}" choice="1" data-seat-type="${seatType}" data-seat-price="${price}" onclick="seatChoice('${row}', ${col}, ${price})"
+                        id="Seat_${row + col}" choice="1" data-seat-type="${seatType}" data-seat-surcharge="${seatSurcharge}" onclick="seatChoice('${row}', ${col})"
                         style="background-color: #dc3545; cursor: pointer; width: 30px; height: 30px; line-height: 22px; font-size: 10px;
                         margin: 2px 0;"><i class="fa-solid text-light fa-check"></i>
                         </div>`)
 
                     $('#ticket_seats').append(`<p id="ticketSeat_${row + col}">${row + col}, </p>`);
-                    $ticket_seats[row + col] = [row, col, price];
-                    $sum += price;
-                    $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
+                    $ticket_seats[row + col] = [row, col, price, ticketType];
+                    renderSelectedSeatRow(row + col);
+                    recalcSeatTotal();
 
                     if (isCouple && !internalSelect && pairSeat) {
-                        seatChoice(row, pairSeat.col, pairSeat.price, true);
+                        seatChoice(row, pairSeat.col, true);
                     }
                 }
             }
+
+            $('#selectedSeatTypes').on('change', '.ticket-type-select', function () {
+                const seatKey = $(this).data('seat-key').toString();
+                const ticketType = $(this).val();
+                const seat = $ticket_seats[seatKey];
+                if (!seat) {
+                    return;
+                }
+
+                const $seatCurrent = $('#Seats').find('#Seat_' + seatKey);
+                seat[2] = calcSeatPrice($seatCurrent, ticketType);
+                seat[3] = ticketType;
+                $ticket_seats[seatKey] = seat;
+                $(`#selectedSeatPrice_${seatKey}`).text(seat[2].toLocaleString('vi-VN') + ' đ');
+                recalcSeatTotal();
+            });
+
             checkSeats = () => {
                 $seats = $('#Seats').find('.seat');
                 for (let i = 0; i < $seats.length; i++) {
@@ -646,8 +796,9 @@
                 if (!checkSeats()) {
                     return;
                 }
-                $('#seatChoiceNext').click();
                 if ($i !== 0) {
+                    $('#seatChoiceNext').click();
+                    setCheckoutStep(2);
                     // $('#timer').remove();
                     // $('#ticket_info').append(`<div class="card-footer" style="background: #2e292e;"><div id="timer"
                     //  class="d-block bg-light text-dark text-center fs-2 m-3"
@@ -682,12 +833,12 @@
 
                     });
                 } else {
-                    window.location.reload();
                     alert('Bạn chưa chọn ghế!!!');
                 }
             })
 
             comboBack = () => {
+                setCheckoutStep(1);
                 // $('#timer').remove();
                 // clearInterval($countdown.interval);
                 $.ajaxSetup({
@@ -705,6 +856,7 @@
             }
 
             comboNext = () => {
+                setCheckoutStep(3);
                 $('#point').attr('max', $sum * 90 / 100);
                 $('#amount').val($sum);
                 $('#ticket_id').val($ticket_id);
@@ -745,9 +897,8 @@
                     $('#ticket_combos').append(`<p id="ticketCombo_${id}">${comboName} x ${parseInt($inputCombo.val())}</p>`);
                 else
                     $(`#ticketCombo_${id}`).replaceWith(`<p id="ticketCombo_${id}">${comboName} x ${parseInt($inputCombo.val())}</p>`);
-                $sum += price;
-                $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
-                $ticket_combos[id] = [id, parseInt($inputCombo.val())];
+                $ticket_combos[id] = [id, parseInt($inputCombo.val()), price];
+                recalcSeatTotal();
             }
 
             minusCombo = (id, price, comboName) => {
@@ -765,13 +916,12 @@
                 } else {
                     $(`#ticketCombo_${id}`).replaceWith(`<p id="ticketCombo_${id}">${comboName} x ${parseInt($inputCombo.val())}</p>`);
                 }
-                $sum -= price;
-                $('#ticketSeat_totalPrice').text($sum.toLocaleString('vi-VN'));
                 if (parseInt($inputCombo.val()) === 0) {
                     delete $ticket_combos[id];
                 } else {
-                    $ticket_combos[id] = [id, parseInt($inputCombo.val())];
+                    $ticket_combos[id] = [id, parseInt($inputCombo.val()), price];
                 }
+                recalcSeatTotal();
             }
 
             paymentNext = () => {
@@ -808,6 +958,7 @@
             }
 
             paymentBack = () => {
+                setCheckoutStep(2);
                 $.ajaxSetup({
                     headers: {
                         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')

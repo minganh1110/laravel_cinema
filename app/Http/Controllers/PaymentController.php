@@ -97,7 +97,19 @@ class PaymentController extends Controller
                 // Đánh dấu vé là đã thanh toán (hasPaid là true).
                 // Nếu vé có mã giảm giá (hasDiscount không phải là 'false'), đánh dấu vé là có giảm giá (hasDiscount là true).
                 $ticket->hasPaid = true;
+                $discount = null;
                 if ($request->hasDiscount != 'false') {
+                    $ticket->load('schedule.room');
+                    $discount = Discount::where('id', $request->hasDiscount)
+                        ->where(function ($query) use ($ticket) {
+                            $query->where('theater_id', optional(optional($ticket->schedule)->room)->theater_id)
+                                ->orWhereNull('theater_id');
+                        })
+                        ->where('status', 1)
+                        ->where('quantity', '>', 0)
+                        ->first();
+                }
+                if ($discount) {
                     $ticket->hasDiscount = true;
                 }
                 $ticket->save();
@@ -122,8 +134,7 @@ class PaymentController extends Controller
                 // Nếu vé không có mã giảm giá (hasDiscount là 'false'), cập nhật điểm thưởng cho người dùng.
                 if ($request->hasDiscount == 'false') {
                     $user->point += $point;
-                } else {
-                    $discount  = Discount::find($request->hasDiscount);
+                } elseif ($discount) {
                     $discount->quantity--;
                     $discount->save();
                 }

@@ -196,7 +196,7 @@
                                             <div class="col">
                                                 <div class="bg-light p-4" id="bankCode">
                                                     <div class="form-check mb-3">
-                                                        <input id="bankCode1" class="btn-check" type="radio" name="bankCode" value="VNPAYQR"
+                                                        <input id="bankCode1" class="btn-check" type="radio" name="bankCode" value=""
                                                                aria-label="">
                                                         <label for="bankCode1"
                                                                class="custom-control-label btn btn-outline-primary fw-semibold fs-4 w-100 text-start

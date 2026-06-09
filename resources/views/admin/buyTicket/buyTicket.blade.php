@@ -1,4 +1,40 @@
 @extends('admin.layout.index')
+@section('css')
+    .schedule-time-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+        gap: 12px;
+    }
+    .schedule-time-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        border-radius: 6px;
+        background: #ff5b3f;
+        color: #fff;
+        font-weight: 700;
+        box-shadow: 0 8px 18px rgba(255, 91, 63, .22);
+        border: 1px solid rgba(255, 255, 255, .5);
+    }
+    .schedule-time-link:hover {
+        background: #ed452c;
+        color: #fff;
+        transform: translateY(-1px);
+    }
+    .schedule-room-group {
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        padding: 12px;
+        margin-top: 10px;
+        background: #fff;
+    }
+    .schedule-room-title {
+        color: #344767;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+@endsection
 @section('content')
     <div class="container-fluid py-4">
         <div class="card">
@@ -71,24 +107,27 @@
                                                                             <div
                                                                                 class="flex-grow-1 border-start border-5 border-white p-2 ps-4">
                                                                                 @foreach ($roomTypes as $roomType)
-                                                                                    @if ($roomType->schedulesByDateAndTheaterAndMovie($date_cur, $theater->id, $movie->id)->count() > 0)
+                                                                                    @php
+                                                                                        $schedulesByRoom = $roomType->schedulesByDateAndTheaterAndMovie($date_cur, $theater->id, $movie->id)->groupBy('room_id');
+                                                                                    @endphp
+                                                                                    @if ($schedulesByRoom->count() > 0)
                                                                                         <div
                                                                                             class="d-flex flex-column flex-nowrap overflow-auto mb-4">
                                                                                             <div class="fw-bold">
                                                                                                 {{ $roomType->name }}</div>
-                                                                                            <div
-                                                                                                class="d-flex flex-wrap overflow-wrapper">
-                                                                                                @foreach ($roomType->schedulesByDateAndTheaterAndMovie($date_cur, $theater->id, $movie->id) as $schedule)
-                                                                                                    <a href="/admin/buyTicket/{{ $schedule->id }}"
-                                                                                                        class="btn btn-warning rounded-0 p-1 m-0 me-4 border-2 border-light"
-                                                                                                        style="border-width: 2px; border-style: solid dashed; min-width: 85px">
-                                                                                                        <p
-                                                                                                            class="btn btn-warning rounded-0 m-0 border border-light border-1">
-                                                                                                            {{ date('H:i', strtotime($schedule->startTime)) }}
-                                                                                                        </p>
-                                                                                                    </a>
+                                                                                            @foreach ($schedulesByRoom as $roomSchedules)
+                                                                                                @php $room = $roomSchedules->first()->room; @endphp
+                                                                                                <div class="schedule-room-group">
+                                                                                                    <div class="schedule-room-title">{{ $room->name ?? 'Phòng chiếu' }}</div>
+                                                                                                    <div class="schedule-time-grid">
+                                                                                                        @foreach ($roomSchedules as $schedule)
+                                                                                                            <a href="/admin/buyTicket/{{ $schedule->id }}" class="schedule-time-link">
+                                                                                                                {{ date('H:i', strtotime($schedule->startTime)) }}
+                                                                                                            </a>
+                                                                                                        @endforeach
+                                                                                                    </div>
+                                                                                                </div>
                                                                                                 @endforeach
-                                                                                            </div>
                                                                                         </div>
                                                                                     @endif
                                                                                 @endforeach
@@ -184,38 +223,36 @@
                                                                             <div
                                                                                 class="flex-grow-1 border-start border-5 border-white p-2 ps-4">
                                                                                 @foreach ($roomTypes as $roomType)
-                                                                                    @if ($theater->schedulesByTheaterAndMovie($movie->id, $roomType->id)->count() > 0)
+                                                                                    @php
+                                                                                        $earlySchedulesByRoom = $theater->schedulesByTheaterAndMovie($movie->id, $roomType->id)->groupBy('room_id');
+                                                                                    @endphp
+                                                                                    @if ($earlySchedulesByRoom->count() > 0)
                                                                                         <div
                                                                                             class="d-flex flex-column flex-nowrap overflow-auto mb-4">
                                                                                             <div class="fw-bold">
                                                                                                 {{ $roomType->name }}</div>
-                                                                                            <div
-                                                                                                class="d-flex flex-wrap overflow-wrapper">
-                                                                                                @foreach ($theater->schedulesByTheaterAndMovie($movie->id, $roomType->id) as $schedule)
-                                                                                                    @if (date('Y-m-d') == $schedule->date)
-                                                                                                        @if (date('H:i', strtotime('+ 20 minutes', strtotime($schedule->startTime))) >= date('H:i'))
-                                                                                                            <a href="admin/buyTicket/{{ $schedule->id }}"
-                                                                                                                class="btn btn-warning rounded-0 p-1 m-0 me-4 border-2 border-light"
-                                                                                                                style="border-width: 2px; border-style: solid dashed; min-width: 85px">
-                                                                                                                <p
-                                                                                                                    class="btn btn-warning rounded-0 m-0 border border-light border-1">
-                                                                                                                    {{ date('H:i', strtotime($schedule->startTime)) . ' - ' . date('d-m-Y', strtotime($schedule->date)) }}
-                                                                                                                </p>
-                                                                                                            </a>
-                                                                                                        @endif
-                                                                                                    @endif
-                                                                                                    @if (date('Y-m-d') < $schedule->date)
-                                                                                                        <a href="admin/buyTicket/{{ $schedule->id }}"
-                                                                                                            class="btn btn-warning rounded-0 p-1 m-0 me-4 border-2 border-light"
-                                                                                                            style="border-width: 2px; border-style: solid dashed; min-width: 85px">
-                                                                                                            <p
-                                                                                                                class="btn btn-warning rounded-0 m-0 border border-light border-1">
-                                                                                                                {{ date('H:i', strtotime($schedule->startTime)) . ' | ' . date('d-m-Y', strtotime($schedule->date)) }}
-                                                                                                            </p>
-                                                                                                        </a>
-                                                                                                    @endif
+                                                                                            @foreach ($earlySchedulesByRoom as $roomSchedules)
+                                                                                                @php $room = $roomSchedules->first()->room; @endphp
+                                                                                                <div class="schedule-room-group">
+                                                                                                    <div class="schedule-room-title">{{ $room->name ?? 'Phòng chiếu' }}</div>
+                                                                                                    <div class="schedule-time-grid">
+                                                                                                        @foreach ($roomSchedules as $schedule)
+                                                                                                            @if (date('Y-m-d') == $schedule->date)
+                                                                                                                @if (date('H:i', strtotime('+ 20 minutes', strtotime($schedule->startTime))) >= date('H:i'))
+                                                                                                                    <a href="admin/buyTicket/{{ $schedule->id }}" class="schedule-time-link">
+                                                                                                                        {{ date('H:i', strtotime($schedule->startTime)) . ' - ' . date('d-m-Y', strtotime($schedule->date)) }}
+                                                                                                                    </a>
+                                                                                                                @endif
+                                                                                                            @endif
+                                                                                                            @if (date('Y-m-d') < $schedule->date)
+                                                                                                                <a href="admin/buyTicket/{{ $schedule->id }}" class="schedule-time-link">
+                                                                                                                    {{ date('H:i', strtotime($schedule->startTime)) . ' | ' . date('d-m-Y', strtotime($schedule->date)) }}
+                                                                                                                </a>
+                                                                                                            @endif
+                                                                                                        @endforeach
+                                                                                                    </div>
+                                                                                                </div>
                                                                                                 @endforeach
-                                                                                            </div>
                                                                                         </div>
                                                                                     @endif
                                                                                 @endforeach

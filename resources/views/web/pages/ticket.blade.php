@@ -400,7 +400,7 @@
                                     <div class="col container">
                                         <div class="form-check pe-4" id="bankCode">
                                             <input id="bankCode1" class="btn-check" type="radio" name="bankCode"
-                                                value="VNPAYQR" aria-label="">
+                                                value="" aria-label="">
                                             <label for="bankCode1"
                                                 class="fw-semibold btn btn-light btn-outline-primary h3 p-3 my-2 w-100 text-start text-dark">
                                                 Thanh toán bằng ứng dụng hỗ trợ
@@ -927,6 +927,7 @@
                     dataType: 'json',
                     data: {
                         'discount': discount,
+                        'schedule_id': {{ $schedule->id }},
                     },
                     success: function(data) {
                         if (data['success']) {
