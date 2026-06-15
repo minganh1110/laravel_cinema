@@ -132,7 +132,7 @@ return [
     'remember_password' => 'Nhớ mật khẩu',
     'search' => 'Tìm Kiếm',
     'new_film' => "Phim Mới",
-    'pre_sale' => 'Vé Bán Trước',
+    'pre_sale' => 'Suất Chiếu Sớm',
     'more' => 'Xem Thêm',
     'latest_news' => 'Tin Tức Mới Nhất',
     'movie_is_playing' => 'Phim đang chiếu',

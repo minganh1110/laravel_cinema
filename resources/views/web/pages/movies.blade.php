@@ -3,6 +3,76 @@
     active
 @endsection
 @section('content')
+    <style>
+        #Movies .card-col {
+            display: flex;
+        }
+
+        #Movies .movie-card {
+            width: 100%;
+            min-height: 390px;
+        }
+
+        #Movies .movie-card .row {
+            height: 100%;
+        }
+
+        #Movies .movie-card .card-body {
+            min-height: 390px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #Movies .movie-card .movie-info {
+            flex: 1 1 auto;
+        }
+
+        #Movies .movie-card .card-title {
+            min-height: 58px;
+            margin-bottom: 10px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        #Movies .movie-card .card-text {
+            margin-bottom: 10px;
+        }
+
+        #Movies .movie-card .movie-clamp {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        #Movies .movie-card .movie-buy-btn {
+            align-self: flex-start;
+            margin-top: auto;
+        }
+
+        #Movies .movie-card img {
+            width: 100% !important;
+            max-width: 262px;
+            height: 350px !important;
+            object-fit: cover;
+        }
+
+        @media (max-width: 991.98px) {
+            #Movies .movie-card,
+            #Movies .movie-card .card-body {
+                min-height: auto;
+            }
+
+            #Movies .movie-card img {
+                max-width: 100%;
+                height: auto !important;
+            }
+        }
+    </style>
     <section class="container-lg clearfix">
         <!-- Main content -->
         <div class="mt-5" id="Movies">
@@ -98,7 +168,7 @@
                 @foreach($moviesSoon as $movie)
                         <!-- Movie -->
                         <div class="card-col">
-                            <article class="card px-0 overflow-hidden" style="background: #f5f5f5">
+                            <article class="card movie-card px-0 overflow-hidden" style="background: #f5f5f5">
                                 <div class="row g-0">
                                     <div class="col-lg-4 col-12">
                                         <a href="/movie/{{ $movie->id }}">
@@ -113,10 +183,10 @@
                                     </div>
                                     <div class="col-lg-8 col-12">
                                         <div class="card-body">
-                                            <a href="movie/{{ $movie->id }}" class="link link-dark text-decoration-none">
+                                            <a href="movie/{{ $movie->id }}" class="link link-dark text-decoration-none movie-info">
                                                 <h5 class="card-title">{{ $movie->name }}</h5>
                                                 <p class="card-text text-danger">{{ $movie->showTime }} phút</p>
-                                                <p class="card-text">Thể loại:
+                                                <p class="card-text movie-clamp">Thể loại:
                                                     @foreach($movie->movieGenres as $genre)
                                                         @if ($loop->first)
                                                             <a class="link link-dark" href="#">{{ $genre->name }}</a>
@@ -125,7 +195,7 @@
                                                         @endif
                                                     @endforeach
                                                 </p>
-                                                <p class="card-text">Đạo diễn:
+                                                <p class="card-text movie-clamp">Đạo diễn:
                                                     @foreach($movie->directors as $director)
                                                         @if ($loop->first)
                                                             <a class="link link-dark text-decoration-none" href="#">{{ $director->name }}</a>
@@ -134,7 +204,7 @@
                                                         @endif
                                                     @endforeach
                                                 </p>
-                                                <p class="card-text">Diễn viên:
+                                                <p class="card-text movie-clamp">Diễn viên:
                                                     @foreach($movie->casts as $cast)
                                                         @if ($loop->first)
                                                             <a class="link link-dark text-decoration-none" href="#">{{ $cast->name }}</a>
@@ -143,7 +213,7 @@
                                                         @endif
                                                     @endforeach
                                                 </p>
-                                                <p class="card-text">@lang('lang.rated'):
+                                                <p class="card-text movie-clamp">@lang('lang.rated'):
                                                     <span class="badge @if($movie->rating->name == 'C18') bg-danger
                                                                         @elseif($movie->rating->name == 'C16') bg-warning
                                                                         @elseif($movie->rating->name == 'P') bg-success
@@ -155,6 +225,11 @@
                                                     </span> - {{ $movie->rating->description }}
                                                 </p>
                                             </a>
+                                            @if($movie->hasBookableSchedules())
+                                                <a href="/movie/{{ $movie->id }}?booking=1#lich-chieu" class="btn btn-danger fw-bold movie-buy-btn">
+                                                    <i class="fa-solid fa-ticket"></i> MUA VÉ
+                                                </a>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -168,7 +243,7 @@
                 @foreach($movies as $movie)
                         <!-- Movie -->
                         <div class="card-col">
-                            <article class="card px-0 overflow-hidden" style="background: #f5f5f5">
+                            <article class="card movie-card px-0 overflow-hidden" style="background: #f5f5f5">
                                 <div class="row g-0">
                                     <div class="col-lg-4 col-12">
                                         <a href="/movie/{{ $movie->id }}">
@@ -183,10 +258,10 @@
                                     </div>
                                     <div class="col-lg-8 col-12">
                                         <div class="card-body">
-                                            <a href="movie/{{ $movie->id }}" class="link link-dark text-decoration-none">
+                                            <a href="movie/{{ $movie->id }}" class="link link-dark text-decoration-none movie-info">
                                                 <h5 class="card-title">{{ $movie->name }}</h5>
                                                 <p class="card-text text-danger">{{ $movie->showTime }} phút</p>
-                                                <p class="card-text">Thể loại:
+                                                <p class="card-text movie-clamp">Thể loại:
                                                     @foreach($movie->movieGenres as $genre)
                                                         @if ($loop->first)
                                                             <a class="link link-dark" href="#">{{ $genre->name }}</a>
@@ -195,7 +270,7 @@
                                                         @endif
                                                     @endforeach
                                                 </p>
-                                                <p class="card-text">Đạo diễn:
+                                                <p class="card-text movie-clamp">Đạo diễn:
                                                     @foreach($movie->directors as $director)
                                                         @if ($loop->first)
                                                             <a class="link link-dark text-decoration-none" href="#">{{ $director->name }}</a>
@@ -204,7 +279,7 @@
                                                         @endif
                                                     @endforeach
                                                 </p>
-                                                <p class="card-text">Diễn viên:
+                                                <p class="card-text movie-clamp">Diễn viên:
                                                     @foreach($movie->casts as $cast)
                                                         @if ($loop->first)
                                                             <a class="link link-dark text-decoration-none" href="#">{{ $cast->name }}</a>
@@ -213,7 +288,7 @@
                                                         @endif
                                                     @endforeach
                                                 </p>
-                                                <p class="card-text">Rated:
+                                                <p class="card-text movie-clamp">Rated:
                                                     <span class="badge @if($movie->rating->name == 'C18') bg-danger
                                                                         @elseif($movie->rating->name == 'C16') bg-warning
                                                                         @elseif($movie->rating->name == 'P') bg-success
@@ -225,6 +300,11 @@
                                                     </span> - {{ $movie->rating->description }}
                                                 </p>
                                             </a>
+                                            @if($movie->hasBookableSchedules())
+                                                <a href="/movie/{{ $movie->id }}?booking=1#lich-chieu" class="btn btn-danger fw-bold movie-buy-btn">
+                                                    <i class="fa-solid fa-ticket"></i> MUA VÉ
+                                                </a>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -238,7 +318,7 @@
                 @foreach($moviesEarly as $movie)
                     <!-- Movie -->
                     <div class="card-col">
-                        <article class="card px-0 overflow-hidden" style="background: #f5f5f5">
+                        <article class="card movie-card px-0 overflow-hidden" style="background: #f5f5f5">
                             <div class="row g-0">
                                 <div class="col-lg-4 col-12">
                                     <a href="/movie/{{ $movie->id }}">
@@ -253,10 +333,11 @@
                                 </div>
                                 <div class="col-lg-8 col-12">
                                     <div class="card-body">
-                                        <a href="movie/{{ $movie->id }}" class="link link-dark text-decoration-none">
+                                        <a href="movie/{{ $movie->id }}" class="link link-dark text-decoration-none movie-info">
                                             <h5 class="card-title">{{ $movie->name }}</h5>
                                             <p class="card-text text-danger">{{ $movie->showTime }} phút</p>
-                                            <p class="card-text">Thể loại:
+                                            <p class="card-text">@lang('lang.release_date'): {{ date('d-m-Y', strtotime($movie->releaseDate)) }}</p>
+                                            <p class="card-text movie-clamp">Thể loại:
                                                 @foreach($movie->movieGenres as $genre)
                                                     @if ($loop->first)
                                                         <a class="link link-dark" href="#">{{ $genre->name }}</a>
@@ -265,7 +346,7 @@
                                                     @endif
                                                 @endforeach
                                             </p>
-                                            <p class="card-text">Đạo diễn:
+                                            <p class="card-text movie-clamp">Đạo diễn:
                                                 @foreach($movie->directors as $director)
                                                     @if ($loop->first)
                                                         <a class="link link-dark text-decoration-none" href="#">{{ $director->name }}</a>
@@ -274,7 +355,7 @@
                                                     @endif
                                                 @endforeach
                                             </p>
-                                            <p class="card-text text-truncate">Diễn viên:
+                                            <p class="card-text movie-clamp">Diễn viên:
                                                 @foreach($movie->casts as $cast)
                                                     @if ($loop->first)
                                                         <a class="link link-dark text-decoration-none" href="#">{{ $cast->name }}</a>
@@ -283,7 +364,7 @@
                                                     @endif
                                                 @endforeach
                                             </p>
-                                            <p class="card-text">Rated:
+                                            <p class="card-text movie-clamp">Rated:
                                                 <span class="badge @if($movie->rating->name == 'C18') bg-danger
                                                                         @elseif($movie->rating->name == 'C16') bg-warning
                                                                         @elseif($movie->rating->name == 'P') bg-success
@@ -295,6 +376,11 @@
                                                     </span> - {{ $movie->rating->description }}
                                             </p>
                                         </a>
+                                        @if($movie->hasBookableSchedules())
+                                            <a href="/movie/{{ $movie->id }}?booking=1#lich-chieu" class="btn btn-danger fw-bold movie-buy-btn">
+                                                <i class="fa-solid fa-ticket"></i> MUA VÉ
+                                            </a>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

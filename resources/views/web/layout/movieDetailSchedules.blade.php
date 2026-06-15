@@ -2,10 +2,20 @@
     <div class="d-flex flex-column mt-2 mb-5" id="schedulesMain">
 
         @for($i = 0; $i <= 7; $i++)
-            <div class="collapse collapse-horizontal @if($i == 0) show @endif" id="schedule_date_{{$i}}"
+            <div class="collapse collapse-horizontal @if($i == $activeScheduleIndex) show @endif" id="schedule_date_{{$i}}"
                  data-bs-parent="#schedulesMain">
                 @foreach($theaters as $theater)
-                    @if($theater->schedulesByDateAndMovie(date('Y-m-d', strtotime('+ '.$i.' day', strtotime(today()))), $movie->id)->count() > 0)
+                    @php
+                        $scheduleDate = date('Y-m-d', strtotime('+ '.$i.' day', strtotime(today())));
+                        $bookableTheaterSchedules = $theater->schedulesByDateAndMovie($scheduleDate, $movie->id)->filter(function ($schedule) {
+                            if (date('Y-m-d') == $schedule->date) {
+                                return date('H:i', strtotime('+ 20 minutes', strtotime($schedule->startTime))) >= date('H:i');
+                            }
+
+                            return date('Y-m-d') < $schedule->date;
+                        });
+                    @endphp
+                    @if($bookableTheaterSchedules->count() > 0)
                         <div class="p-2 d-flex flex-row m-1 align-items-center" style="background: #f5f5f5">
                             <div class="flex-shrink-1 p-3">
                                 <h6 class="fw-bold">{{ $theater->name }}</h6>
@@ -14,7 +24,13 @@
                             <div class="flex-fill border-start border-5 border-white p-2 ps-4">
                                 @foreach($theater->rooms as $room)
                                     @php
-                                        $roomSchedules = $room->schedulesByDateAndMovie(date('Y-m-d', strtotime('+ '.$i.' day', strtotime(today()))), $movie->id);
+                                        $roomSchedules = $room->schedulesByDateAndMovie($scheduleDate, $movie->id)->filter(function ($schedule) {
+                                            if (date('Y-m-d') == $schedule->date) {
+                                                return date('H:i', strtotime('+ 20 minutes', strtotime($schedule->startTime))) >= date('H:i');
+                                            }
+
+                                            return date('Y-m-d') < $schedule->date;
+                                        });
                                     @endphp
                                     @if($roomSchedules->count() > 0)
                                         <div class="d-flex flex-column flex-nowrap overflow-auto mb-4">

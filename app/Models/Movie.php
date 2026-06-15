@@ -51,6 +51,22 @@ class Movie extends Model
         return $this->hasMany(Schedule::class, 'movie_id', 'id');
     }
 
+    public function hasBookableSchedules()
+    {
+        return $this->schedules->contains(function ($schedule) {
+            if (!$schedule->status) {
+                return false;
+            }
+
+            if ($schedule->date > date('Y-m-d')) {
+                return true;
+            }
+
+            return $schedule->date == date('Y-m-d')
+                && date('H:i', strtotime('+ 20 minutes', strtotime($schedule->startTime))) >= date('H:i');
+        });
+    }
+
     public function schedulesByDateAndTheater($date, $theater)
     {
         return $this->schedules()->select('schedules.*', 'theaters.id as theater')

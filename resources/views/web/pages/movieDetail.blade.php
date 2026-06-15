@@ -117,65 +117,98 @@
                 </div>
             </div>
         </div>
-        @if($schedulesEarly->count() > 0)
+        @php
+            $visibleEarlySchedules = $schedulesEarly->filter(function ($schedule) {
+                if (date('Y-m-d') == $schedule->date) {
+                    return date('H:i', strtotime('+ 20 minutes', strtotime($schedule->startTime))) >= date('H:i');
+                }
+
+                return date('Y-m-d') < $schedule->date;
+            });
+        @endphp
+        @if($visibleEarlySchedules->count() > 0)
             <div class="col-12 mt-4">
-                <h4>Vé bán trước</h4>
-                    @foreach($schedulesEarly as $schedule)
-                        @if(date('Y-m-d') == $schedule->date)
-                            @if(date('H:i', strtotime('+ 20 minutes', strtotime($schedule->startTime))) >= date('H:i'))
-                                @if(Auth::check())
-                                    <a href="/tickets/{{$schedule->id}}"
-                                       class="btn btn-warning rounded-0 p-1 m-0 me-4 border-2 border-light"
-                                       style="border-width: 2px; border-style: solid dashed; min-width: 85px">
-                                        <p class="btn btn-warning rounded-0 m-0 border border-light border-1">
-                                            {{ date('H:i', strtotime($schedule->startTime )).' - '.date('d-m-Y', strtotime($schedule->date)) }}
-                                        </p>
-                                    </a>
-                                @else
-                                    <a class="btn btn-warning rounded-0 p-1 m-0 me-4 border-2 border-light"
-                                       data-bs-toggle="modal"
-                                       data-bs-target="#loginModal"
-                                       style="border-width: 2px; border-style: solid dashed; min-width: 85px">
-                                        <p class="btn btn-warning rounded-0 m-0 border border-light border-1">
-                                            {{ date('H:i', strtotime($schedule->startTime )).' | '.date('d-m-Y', strtotime($schedule->date)
-                                            ) }}
-                                        </p>
-                                    </a>
-                                @endif
-                            @endif
-                        @endif
-                        @if(date('Y-m-d') < $schedule->date)
-                            @if(Auth::check())
-                                <a href="/tickets/{{$schedule->id}}"
-                                   class="btn btn-warning rounded-0 p-1 m-0 me-4 border-2 border-light"
-                                   style="border-width: 2px; border-style: solid dashed; min-width: 85px">
-                                    <p class="btn btn-warning rounded-0 m-0 border border-light border-1">
-                                        {{ date('H:i', strtotime($schedule->startTime )).' | '.date('d-m-Y', strtotime($schedule->date)) }}
-                                    </p>
-                                </a>
-                            @else
-                                <a class="btn btn-warning rounded-0 p-1 m-0 me-4 border-2 border-light"
-                                   data-bs-toggle="modal"
-                                   data-bs-target="#loginModal"
-                                   style="border-width: 2px; border-style: solid dashed; min-width: 85px">
-                                    <p class="btn btn-warning rounded-0 m-0 border border-light border-1">
-                                        {{ date('H:i', strtotime($schedule->startTime )).' - '.date('d-m-Y', strtotime($schedule->date)) }}
-                                    </p>
-                                </a>
-                            @endif
-                        @endif
+                <h4>@lang('lang.early_screening')</h4>
+                    @foreach($visibleEarlySchedules->groupBy('room.theater.id') as $theaterSchedules)
+                        @php
+                            $theater = optional(optional($theaterSchedules->first())->room)->theater;
+                        @endphp
+                        <div class="p-2 d-flex flex-row m-1 align-items-center" style="background: #f5f5f5">
+                            <div class="flex-shrink-1 p-3">
+                                <h6 class="fw-bold">{{ optional($theater)->name }}</h6>
+                            </div>
+                            <div class="flex-fill border-start border-5 border-white p-2 ps-4">
+                                @foreach($theaterSchedules->groupBy('room_id') as $roomSchedules)
+                                    @php
+                                        $room = optional($roomSchedules->first())->room;
+                                    @endphp
+                                    <div class="d-flex flex-column flex-nowrap overflow-auto mb-4">
+                                        <div class="fw-bold">{{ optional(optional($room)->roomType)->name }} - {{ optional($room)->name }}</div>
+                                        <div class="d-flex flex-wrap overflow-wrapper">
+                                            @foreach($roomSchedules->sortBy('startTime') as $schedule)
+                                                @if(Auth::check())
+                                                    <a href="/tickets/{{$schedule->id}}"
+                                                       class="btn btn-warning rounded-0 p-1 m-0 me-4 border-2 border-light"
+                                                       style="border-width: 2px; border-style: solid dashed; min-width: 85px">
+                                                        <p class="btn btn-warning rounded-0 m-0 border border-light border-1">
+                                                            {{ date('H:i', strtotime($schedule->startTime)) }}
+                                                        </p>
+                                                    </a>
+                                                @else
+                                                    <a class="btn btn-warning rounded-0 p-1 m-0 me-4 border-2 border-light"
+                                                       data-bs-toggle="modal"
+                                                       data-bs-target="#loginModal"
+                                                       style="border-width: 2px; border-style: solid dashed; min-width: 85px">
+                                                        <p class="btn btn-warning rounded-0 m-0 border border-light border-1">
+                                                            {{ date('H:i', strtotime($schedule->startTime)) }}
+                                                        </p>
+                                                    </a>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
                     @endforeach
             </div>
         @endif
-        <div class="col-12 mt-4">
+        @php
+            $activeScheduleIndex = 0;
+
+            for ($i = 0; $i <= 7; $i++) {
+                $scheduleDate = date('Y-m-d', strtotime('+ '.$i.' day', strtotime(today())));
+                $hasBookableSchedule = false;
+
+                foreach ($theaters as $theater) {
+                    $hasBookableSchedule = $theater->schedulesByDateAndMovie($scheduleDate, $movie->id)->contains(function ($schedule) {
+                        if (date('Y-m-d') == $schedule->date) {
+                            return date('H:i', strtotime('+ 20 minutes', strtotime($schedule->startTime))) >= date('H:i');
+                        }
+
+                        return date('Y-m-d') < $schedule->date;
+                    });
+
+                    if ($hasBookableSchedule) {
+                        break;
+                    }
+                }
+
+                if ($hasBookableSchedule) {
+                    $activeScheduleIndex = $i;
+                    break;
+                }
+            }
+        @endphp
+        <div class="col-12 mt-4" id="lich-chieu">
             <h4>@lang('lang.movie_schedule')</h4>
             <ul class="list-group list-group-horizontal flex-wrap">
                 @for($i = 0; $i <= 7; $i++)
                     <li class="list-group-item border-0">
                         <button data-bs-toggle="collapse"
                                 data-bs-target="#schedule_date_{{$i}}"
-                                aria-expanded="false"
-                                class="btn btn-block btn-outline-dark p-2 m-2">
+                                aria-expanded="{{ $i == $activeScheduleIndex ? 'true' : 'false' }}"
+                                class="btn btn-block p-2 m-2 schedule-date-btn {{ $i == $activeScheduleIndex ? 'btn-dark' : 'btn-outline-dark' }}">
                             {{ date('d/m', strtotime('+ '.$i.' day', strtotime(today()))) }}
                         </button>
                     </li>
@@ -190,4 +223,12 @@
     </section>
 @endsection
 @section('js')
+    <script>
+        $(document).ready(function () {
+            $('.schedule-date-btn').on('click', function () {
+                $('.schedule-date-btn').removeClass('btn-dark').addClass('btn-outline-dark');
+                $(this).removeClass('btn-outline-dark').addClass('btn-dark');
+            });
+        });
+    </script>
 @endsection

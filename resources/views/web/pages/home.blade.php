@@ -61,6 +61,7 @@
                                 <a href="movie/{{ $movie->id }}" class="link link-dark text-decoration-none">
                                     <h5 class="card-title">{{ $movie->name }}</h5>
                                     <p class="card-text text-danger">{{ $movie->showTime }} phút</p>
+                                    <p class="card-text">@lang('lang.release_date'): {{ date('d-m-Y', strtotime($movie->releaseDate)) }}</p>
                                     <p class="card-text">
                                         @foreach($movie->movieGenres as $genre)
                                         @if ($loop->first)
@@ -73,6 +74,11 @@
                                     <p class="card-text">Rated: <b class="text-danger">{{ $movie->rating->name }}</b>
                                         - {{ $movie->rating->description }}</p>
                                 </a>
+                                @if($movie->hasBookableSchedules())
+                                    <a href="/movie/{{ $movie->id }}?booking=1#lich-chieu" class="btn btn-danger fw-bold">
+                                        <i class="fa-solid fa-ticket"></i> MUA VÉ
+                                    </a>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -143,6 +149,11 @@
                                         </span> - {{ $movie->rating->description }}
                                     </p>
                                 </a>
+                                @if($movie->hasBookableSchedules())
+                                    <a href="/movie/{{ $movie->id }}?booking=1#lich-chieu" class="btn btn-danger fw-bold">
+                                        <i class="fa-solid fa-ticket"></i> MUA VÉ
+                                    </a>
+                                @endif
                             </div>
                         </div>
                     </div>

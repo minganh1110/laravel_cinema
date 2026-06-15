@@ -27,7 +27,9 @@ class Theater extends Model
         return $this->rooms()->select('schedules.*')
             ->join('schedules', 'schedules.room_id', '=', 'rooms.id')
             ->where('date', $date)
-            ->where('schedules.movie_id', $movie)->get();
+            ->where('schedules.movie_id', $movie)
+            ->where('schedules.status', 1)
+            ->get();
     }
 
     public function schedulesByTheaterAndMovie($movie, $roomType)

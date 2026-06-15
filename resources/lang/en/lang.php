@@ -133,7 +133,7 @@ return [
     'remember_password' => 'Remember Password',
     'search' => 'Search',
     'new_film' => "Movie latest",
-    'pre_sale' => 'Pre-Sale',
+    'pre_sale' => 'Early Screening',
     'more' => 'More',
     'latest_news' => 'Latest News',
     'movie_is_playing' => 'Movie is playing',
