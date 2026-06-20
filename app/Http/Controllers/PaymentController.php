@@ -99,6 +99,8 @@ class PaymentController extends Controller
                 $ticket->hasPaid = true;
                 $discount = null;
                 if ($request->hasDiscount != 'false') {
+                    Discount::deactivateExpired();
+
                     $ticket->load('schedule.room');
                     $discount = Discount::where('id', $request->hasDiscount)
                         ->where(function ($query) use ($ticket) {

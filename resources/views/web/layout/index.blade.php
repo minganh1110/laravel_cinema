@@ -44,24 +44,47 @@
 
         .chatbot-toggle {
             position: fixed;
-            right: 24px;
-            bottom: 126px;
-            width: 70px;
-            height: 70px;
+            right: 40px;
+            bottom: 112px;
+            width: 58px;
+            height: 58px;
             border: none;
             border-radius: 50%;
-            background: linear-gradient(135deg, #06b6d4, #1d4ed8);
+            background: linear-gradient(145deg, #16b8d8 0%, #0d6efd 100%);
             color: #fff;
-            box-shadow: 0 14px 28px rgba(29, 78, 216, .35);
+            box-shadow: 0 10px 22px rgba(13, 110, 253, .3);
             z-index: 2000;
-            font-size: 13px;
-            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .chatbot-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 26px rgba(13, 110, 253, .36);
+        }
+
+        .chatbot-toggle:focus {
+            outline: 3px solid rgba(13, 110, 253, .22);
+            outline-offset: 3px;
+        }
+
+        .zalo-chat-widget {
+            right: 32px !important;
+            left: auto !important;
+        }
+
+        .zalo-chat-widget iframe {
+            right: 32px !important;
+            left: auto !important;
         }
 
         .chatbot-box {
             position: fixed;
             right: 24px;
-            bottom: 206px;
+            bottom: 184px;
             width: 392px;
             max-width: calc(100vw - 24px);
             background: #f4f7fb;
@@ -172,15 +195,22 @@
         @media (max-width: 576px) {
             .chatbot-box {
                 right: 12px;
-                bottom: 188px;
+                bottom: 172px;
                 width: calc(100vw - 24px);
             }
 
             .chatbot-toggle {
-                right: 12px;
-                bottom: 108px;
-                width: 62px;
-                height: 62px;
+                right: 26px;
+                bottom: 98px;
+                width: 54px;
+                height: 54px;
+                font-size: 22px;
+            }
+
+            .zalo-chat-widget,
+            .zalo-chat-widget iframe {
+                right: 18px !important;
+                left: auto !important;
             }
         }
 
@@ -230,7 +260,9 @@
     {{-- login --}}
     @include('web.common.login')
 
-        <button class="chatbot-toggle" id="chatbotToggle" type="button" title="TheSunBot">Chat</button>
+        <button class="chatbot-toggle" id="chatbotToggle" type="button" title="TheSunBot" aria-label="Mở TheSunBot">
+            <i class="fa-solid fa-comments"></i>
+        </button>
     <div class="chatbot-box" id="chatbotBox">
         <div class="chatbot-header">
             <div style="font-size:28px;line-height:1;">🤖</div>

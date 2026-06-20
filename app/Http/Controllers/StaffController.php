@@ -13,6 +13,7 @@ use App\Models\Ticket;
 use App\Models\TicketCombo;
 use App\Models\TicketFood;
 use App\Models\User;
+use App\Services\ComboPdfGenerator;
 use App\Services\TicketPdfGenerator;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -209,7 +210,7 @@ class StaffController extends Controller
         return redirect($vnp_Url);
     }
 
-    public function handleResult(Request $request, TicketPdfGenerator $ticketPdfGenerator)
+    public function handleResult(Request $request, TicketPdfGenerator $ticketPdfGenerator, ComboPdfGenerator $comboPdfGenerator)
     {
         //        array:12 [▼
         //              "vnp_Amount" => "7500000"
@@ -270,8 +271,18 @@ class StaffController extends Controller
                     return view('admin.buyTicket.payment_success', [
                         'ticket' => $ticket,
                         'downloadUrl' => url('admin/buyTicket/ticketPdf/' . $ticket->id),
+                        'backUrl' => url('admin/buyTicket'),
+                        'documentName' => 'vé',
                     ]);
                 } else {
+                    $comboPdfGenerator->generate($ticket);
+
+                    return view('admin.buyTicket.payment_success', [
+                        'ticket' => $ticket,
+                        'downloadUrl' => url('admin/buyTicket/comboPdf/' . $ticket->id),
+                        'backUrl' => url('admin/buyCombo'),
+                        'documentName' => 'combo',
+                    ]);
                     return redirect('admin/buyCombo')->with('success', 'thanh toán thành công!');
                 }
             default:
@@ -308,6 +319,17 @@ class StaffController extends Controller
         $pdfPath = $ticketPdfGenerator->generate($ticket);
 
         return response()->download($pdfPath, 'ticket_' . $ticket->code . '.pdf');
+    }
+
+    public function downloadComboPdf(Ticket $ticket, ComboPdfGenerator $comboPdfGenerator)
+    {
+        if ($ticket->schedule_id !== null) {
+            abort(404);
+        }
+
+        $pdfPath = $comboPdfGenerator->generate($ticket);
+
+        return response()->download($pdfPath, 'combo_' . $ticket->code . '.pdf');
     }
 
     public function scanTicket()

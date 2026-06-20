@@ -687,6 +687,8 @@ class WebController extends Controller
     }
     public function ticket_apply_discount(Request $request)
     {
+        Discount::deactivateExpired();
+
         $schedule = Schedule::with('room')->find($request->schedule_id);
         if (!$schedule || !$schedule->room) {
             return response()->json(['error' => 'Lịch chiếu không hợp lệ !']);

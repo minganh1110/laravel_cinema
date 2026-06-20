@@ -52,6 +52,7 @@
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.code')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.percent')</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.quantity')</th>
+                                        <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">Hết hạn</th>
                                         <th class="text-uppercase text-secondary text-center text-xxs font-weight-bolder opacity-7">@lang('lang.status')</th>
                                         <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7"></th>
                                         <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7"></th>
@@ -74,6 +75,11 @@
                                             </td>
                                             <td class="align-middle text-center">
                                                 <h6 class="mb-0 text-sm ">{!! $value['quantity'] !!}</h6>
+                                            </td>
+                                            <td class="align-middle text-center">
+                                                <h6 class="mb-0 text-sm ">
+                                                    {{ $value->expires_at ? $value->expires_at->format('d-m-Y H:i') : '-' }}
+                                                </h6>
                                             </td>
                                             <td id="status{!! $value['id'] !!}" class="align-middle text-center text-sm ">
                                                 @if($value['status'] == 1)
@@ -150,15 +156,6 @@
     </script>
     <script>
         function changestatus(discount_id,active){
-            if(active === 1){
-                $("#status" + discount_id).html(' <a href="javascript:void(0)"  class="btn_active" onclick="changestatus('+ discount_id +',0)">\
-                    <span class="badge badge-sm bg-gradient-success">Online</span>\
-            </a>')
-            }else{
-                $("#status" + discount_id).html(' <a  href="javascript:void(0)" class="btn_active"  onclick="changestatus('+ discount_id +',1)">\
-                    <span class="badge badge-sm bg-gradient-secondary">Offline</span>\
-            </a>')
-            }
             $.ajaxSetup({
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
@@ -174,9 +171,22 @@
                 },
                 success: function (data) {
                     if (data['success']) {
-                        // alert(data.success);
+                        if(active === 1){
+                            $("#status" + discount_id).html(' <a href="javascript:void(0)"  class="btn_active" onclick="changestatus('+ discount_id +',0)">\
+                                <span class="badge badge-sm bg-gradient-success">Online</span>\
+                            </a>')
+                        }else{
+                            $("#status" + discount_id).html(' <a  href="javascript:void(0)" class="btn_active"  onclick="changestatus('+ discount_id +',1)">\
+                                <span class="badge badge-sm bg-gradient-secondary">Offline</span>\
+                            </a>')
+                        }
                     } else if (data['error']) {
                         alert(data.error);
+                    }
+                },
+                error: function (xhr) {
+                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                        alert(xhr.responseJSON.error);
                     }
                 }
             });

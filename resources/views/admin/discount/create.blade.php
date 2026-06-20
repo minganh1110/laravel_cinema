@@ -55,6 +55,12 @@
                                     <input class="form-control" id="quantity" type="number" value="" name="quantity" placeholder="@lang('lang.type') @lang('lang.quantity')">
                                 </div>
                             </div>
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="expires_at" class="form-control-label">Thời gian hết hạn</label>
+                                    <input class="form-control" id="expires_at" type="datetime-local" name="expires_at" required>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

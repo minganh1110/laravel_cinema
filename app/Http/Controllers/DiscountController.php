@@ -12,6 +12,8 @@ class DiscountController extends Controller
 {
     public function discount(Request $request)
     {
+        Discount::deactivateExpired();
+
         $currentTheaterId = Auth::check() && !empty(Auth::user()->theater_id) ? (int) Auth::user()->theater_id : null;
         $selectedTheaterId = null;
         $isAdmin = Auth::check() && Auth::user()->hasRole('admin');
@@ -58,6 +60,7 @@ class DiscountController extends Controller
             ],
             'percent'=>'numeric|min:0|max:100',
             'quantity'=>'required|integer|min:0',
+            'expires_at' => ['required', 'date'],
         ], [
             'name.required'=>'Please enter name',
             'theater_id.exists' => 'Theater is invalid',
@@ -67,6 +70,8 @@ class DiscountController extends Controller
             'percent.min'=>"Minimum discount code is 0",
             'quantity.required' => 'Please enter quantity',
             'quantity.min' => 'Minimum quantity is 0',
+            'expires_at.required' => 'Please enter expiration time',
+            'expires_at.date' => 'Expiration time is invalid',
         ]);
 
         if (!$isAdmin && Auth::check() && !empty(Auth::user()->theater_id) && (int) $theaterId !== (int) Auth::user()->theater_id) {
@@ -79,6 +84,8 @@ class DiscountController extends Controller
             'code' => $request->code,
             'percent' => $request->percent,
             'quantity' => $request->quantity,
+            'expires_at' => $request->expires_at,
+            'status' => strtotime($request->expires_at) > time(),
         ]);
 
         return redirect('admin/discount')->with('success', 'Added Successfully!');
@@ -110,6 +117,7 @@ class DiscountController extends Controller
             ],
             'percent'=>'numeric|min:0|max:100',
             'quantity'=>'required|integer|min:0',
+            'expires_at' => ['required', 'date'],
         ], [
             'theater_id.exists' => 'Theater is invalid',
             'code.required' => "Please enter code",
@@ -118,6 +126,8 @@ class DiscountController extends Controller
             'percent.min'=>"Minimum discount code is 0",
             'quantity.required' => 'Please enter quantity',
             'quantity.min' => 'Minimum quantity is 0',
+            'expires_at.required' => 'Please enter expiration time',
+            'expires_at.date' => 'Expiration time is invalid',
         ]);
 
         if (!$isAdmin && Auth::check() && !empty(Auth::user()->theater_id) && (int) $theaterId !== (int) Auth::user()->theater_id) {
@@ -130,6 +140,8 @@ class DiscountController extends Controller
             'code' => $request->code,
             'percent' => $request->percent,
             'quantity' => $request->quantity,
+            'expires_at' => $request->expires_at,
+            'status' => strtotime($request->expires_at) > time() ? $discount->status : 0,
         ]);
 
         return redirect('admin/discount')->with('success', 'Update Successfully!');
@@ -161,9 +173,14 @@ class DiscountController extends Controller
         if (!$isAdmin && Auth::check() && !empty(Auth::user()->theater_id) && (int) $discount->theater_id !== (int) Auth::user()->theater_id) {
             return response()->json(['error' => 'Khong the thao tac ma giam gia cua rap khac!'], 403);
         }
+        if ((int) $request->active === 1 && $discount->isExpired()) {
+            $discount->status = 0;
+            $discount->save();
+            return response()->json(['error' => 'Ma khuyen mai da het han!'], 422);
+        }
         $discount['status'] = $request->active;
         $discount->save();
-        return response('success',200);
+        return response()->json(['success' => true], 200);
     }
 
 }

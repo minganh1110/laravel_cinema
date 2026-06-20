@@ -8,6 +8,7 @@ use App\Models\Movie;
 use App\Models\MovieGenres;
 use App\Models\Rating;
 use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
 class MovieController extends Controller
@@ -137,8 +138,27 @@ class MovieController extends Controller
     public function delete($id)
     {
         $movie = Movie::find($id);
-        Cloudinary::destroy($movie['image']);
-        $movie->delete();
+        if (!$movie) {
+            return response()->json(['error' => 'Không tìm thấy phim'], 404);
+        }
+
+        if ($movie->schedules()->exists()) {
+            return response()->json(['error' => 'Không thể xóa phim vì phim đang có lịch chiếu'], 422);
+        }
+
+        try {
+            if (!empty($movie->image) && !str_contains($movie->image, 'https')) {
+                Cloudinary::destroy($movie->image);
+            }
+
+            $movie->casts()->detach();
+            $movie->directors()->detach();
+            $movie->movieGenres()->detach();
+            $movie->delete();
+        } catch (QueryException $exception) {
+            return response()->json(['error' => 'Không thể xóa phim vì còn dữ liệu liên quan'], 422);
+        }
+
         return response()->json(['success' => 'Xóa thành công!']);
     }
 
@@ -229,6 +249,11 @@ class MovieController extends Controller
                                 <i class="fa-solid fa-pen-to-square fa-lg"></i>
                             </a>';
                 $output .= '
+                        </td>
+                         <td class="align-middle">
+                            <a href="javascript:void(0)" data-url="' . url('admin/movie/delete', $movie['id']) . '" class="text-secondary font-weight-bold text-xs delete-movie" data-toggle="tooltip" data-original-title="Delete movie">
+                                <i class="fa-solid fa-trash-can fa-lg"></i>
+                            </a>
                         </td>
                     </tr>';
 

@@ -52,6 +52,13 @@
                                     <input class="form-control" id="quantity" type="number" value="{!! $value['quantity'] !!}" name="quantity" >
                                 </div>
                             </div>
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="expires_at_{!! $value['id'] !!}" class="form-control-label">Thời gian hết hạn</label>
+                                    <input class="form-control" id="expires_at_{!! $value['id'] !!}" type="datetime-local" name="expires_at"
+                                           value="{{ $value->expires_at ? $value->expires_at->format('Y-m-d\TH:i') : '' }}" required>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
